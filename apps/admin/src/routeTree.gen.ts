@@ -10,10 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AnnouncementsRouteImport } from './routes/announcements'
 import { Route as BulletinsRouteImport } from './routes/bulletins'
 import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SchedulesRouteImport } from './routes/schedules'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as ApiSetupRouteImport } from './routes/api/setup'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -23,6 +25,11 @@ import { Route as ApiMediaSplatRouteImport } from './routes/api/media/$'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnnouncementsRoute = AnnouncementsRouteImport.update({
+  id: '/announcements',
+  path: '/announcements',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BulletinsRoute = BulletinsRouteImport.update({
@@ -43,6 +50,11 @@ const LoginRoute = LoginRouteImport.update({
 const SchedulesRoute = SchedulesRouteImport.update({
   id: '/schedules',
   path: '/schedules',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SetupRoute = SetupRouteImport.update({
@@ -73,10 +85,12 @@ const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/announcements': typeof AnnouncementsRoute
   '/bulletins': typeof BulletinsRoute
   '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
   '/schedules': typeof SchedulesRoute
+  '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/api/setup': typeof ApiSetupRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -85,10 +99,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/announcements': typeof AnnouncementsRoute
   '/bulletins': typeof BulletinsRoute
   '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
   '/schedules': typeof SchedulesRoute
+  '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/api/setup': typeof ApiSetupRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -98,10 +114,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/announcements': typeof AnnouncementsRoute
   '/bulletins': typeof BulletinsRoute
   '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
   '/schedules': typeof SchedulesRoute
+  '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
   '/api/setup': typeof ApiSetupRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -112,10 +130,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/announcements'
     | '/bulletins'
     | '/groups'
     | '/login'
     | '/schedules'
+    | '/settings'
     | '/setup'
     | '/api/setup'
     | '/api/auth/$'
@@ -124,10 +144,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/announcements'
     | '/bulletins'
     | '/groups'
     | '/login'
     | '/schedules'
+    | '/settings'
     | '/setup'
     | '/api/setup'
     | '/api/auth/$'
@@ -136,10 +158,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/announcements'
     | '/bulletins'
     | '/groups'
     | '/login'
     | '/schedules'
+    | '/settings'
     | '/setup'
     | '/api/setup'
     | '/api/auth/$'
@@ -149,10 +173,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AnnouncementsRoute: typeof AnnouncementsRoute
   BulletinsRoute: typeof BulletinsRoute
   GroupsRoute: typeof GroupsRoute
   LoginRoute: typeof LoginRoute
   SchedulesRoute: typeof SchedulesRoute
+  SettingsRoute: typeof SettingsRoute
   SetupRoute: typeof SetupRoute
   ApiSetupRoute: typeof ApiSetupRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -167,6 +193,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/announcements': {
+      id: '/announcements'
+      path: '/announcements'
+      fullPath: '/announcements'
+      preLoaderRoute: typeof AnnouncementsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bulletins': {
@@ -195,6 +228,13 @@ declare module '@tanstack/react-router' {
       path: '/schedules'
       fullPath: '/schedules'
       preLoaderRoute: typeof SchedulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/setup': {
@@ -237,10 +277,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AnnouncementsRoute: AnnouncementsRoute,
   BulletinsRoute: BulletinsRoute,
   GroupsRoute: GroupsRoute,
   LoginRoute: LoginRoute,
   SchedulesRoute: SchedulesRoute,
+  SettingsRoute: SettingsRoute,
   SetupRoute: SetupRoute,
   ApiSetupRoute: ApiSetupRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

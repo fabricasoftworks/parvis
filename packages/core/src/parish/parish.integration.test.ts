@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { Actor } from "../actor.ts";
 import * as Auth from "../auth/index.ts";
 import * as Bulletin from "../bulletin/index.ts";
+import * as Content from "../content/index.ts";
 import { ParvisDb } from "../drizzle/client.ts";
 import { DatabaseError } from "../errors.ts";
 import * as Group from "../group/index.ts";
@@ -225,5 +226,101 @@ describe("vertical domain integration (migrations, soft deletes, Actor auth, tom
     expect(result.promotedId).toBe(result.beforePromotion.user?.id);
     expect(result.secondPromotionFailed).toBe(true);
     expect(result.afterPromotion.actor.type).toBe("parish_admin");
+  });
+
+  it("supports full Parish profile, Church, Clergy/Staff, Announcement, and Page CRUD with role enforcement", async () => {
+    const adminProgram = Effect.gen(function* () {
+      yield* applyMigrations;
+      yield* seedDemoParish;
+
+      // Update parish profile (requires parish_admin)
+      const updatedProfile = yield* Parish.updateProfile({
+        name: "St. Jude Catholic Parish",
+        diocese: "Diocese of Dallas",
+        pastorName: "Rev. Andrew Semler",
+        timezone: "America/Chicago",
+      });
+
+      // Add & archive a second pastorate church
+      const missionChurch = yield* Parish.createChurch({
+        slug: "st-mark-mission",
+        name: "St. Mark Mission Chapel",
+        shortName: "St. Mark",
+        phone: "972-555-0199",
+      });
+      const churchesBeforeArchive = yield* Parish.listChurches;
+      yield* Parish.softDeleteChurch(missionChurch.id);
+      const churchesAfterArchive = yield* Parish.listChurches;
+
+      // Add & archive clergy/staff
+      const deacon = yield* Parish.createClergyStaff({
+        name: "Deacon John Chrysostom",
+        roleTitle: "Permanent Deacon",
+        category: "clergy",
+      });
+      yield* Parish.softDeleteClergyStaff(deacon.id);
+
+      // Create, pin, and archive an Announcement
+      const announcement = yield* Content.createAnnouncement({
+        level: "important",
+        title: "Immaculate Conception Holy Day Masses",
+        body: "Masses will be celebrated at 8:30 AM, 12:00 PM, 5:00 PM, and 7:00 PM.",
+        isPinned: false,
+        endsAtIso: "2026-12-09",
+      });
+      yield* Content.setAnnouncementPinned(announcement.id, true);
+      const announcementsWithPinned = yield* Content.listParishAnnouncements;
+      yield* Content.softDeleteAnnouncement(announcement.id);
+      const announcementsAfterDelete = yield* Content.listParishAnnouncements;
+
+      // Create, publish, and archive a Page
+      const page = yield* Content.createPage({
+        slug: "sacraments-overview",
+        title: "Sacraments",
+        contentMarkdown: "## Baptism & Confirmation\nContact the parish office.",
+        status: "draft",
+      });
+      const publishedPage = yield* Content.updatePage({
+        id: page.id,
+        status: "published",
+      });
+      yield* Content.softDeletePage(page.id);
+
+      return {
+        updatedProfile,
+        missionChurch,
+        churchesBeforeArchiveCount: churchesBeforeArchive.length,
+        churchesAfterArchiveCount: churchesAfterArchive.length,
+        deaconId: deacon.id,
+        pinnedFound: announcementsWithPinned.some((a) => a.id === announcement.id && a.isPinned),
+        deletedRemoved: !announcementsAfterDelete.some((a) => a.id === announcement.id),
+        publishedStatus: publishedPage.status,
+      };
+    });
+
+    const adminLayer = Layer.mergeAll(
+      ParvisDb.layerLocal(":memory:"),
+      Actor.layer({ type: "parish_admin", userId: "usr_01JADMIN000000000000000001" }),
+    );
+    const result = await Effect.runPromise(adminProgram.pipe(Effect.provide(adminLayer)));
+
+    expect(result.updatedProfile.name).toBe("St. Jude Catholic Parish");
+    expect(result.updatedProfile.diocese).toBe("Diocese of Dallas");
+    expect(result.missionChurch.id.startsWith("chr_")).toBe(true);
+    expect(result.churchesBeforeArchiveCount).toBe(result.churchesAfterArchiveCount + 1);
+    expect(result.deaconId.startsWith("stf_")).toBe(true);
+    expect(result.pinnedFound).toBe(true);
+    expect(result.deletedRemoved).toBe(true);
+    expect(result.publishedStatus).toBe("published");
+
+    // Verify parish_editor is forbidden from admin-only Parish.updateProfile
+    const editorLayer = Layer.mergeAll(
+      ParvisDb.layerLocal(":memory:"),
+      Actor.layer({ type: "parish_editor", userId: "usr_01JEDITOR00000000000000001" }),
+    );
+    const editorExit = await Effect.runPromiseExit(
+      Parish.updateProfile({ name: "Unauthorized Edit" }).pipe(Effect.provide(editorLayer)),
+    );
+    expect(Exit.isFailure(editorExit)).toBe(true);
   });
 });

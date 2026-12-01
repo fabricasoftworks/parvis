@@ -48,7 +48,9 @@ const navItems = [
   { to: "/", label: "Overview" },
   { to: "/schedules", label: "Mass & Confession" },
   { to: "/bulletins", label: "Bulletins" },
+  { to: "/announcements", label: "Announcements" },
   { to: "/groups", label: "Groups & Ministries" },
+  { to: "/settings", label: "Parish & Churches" },
 ] as const;
 
 function RootLayout() {
