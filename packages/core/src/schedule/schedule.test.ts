@@ -77,6 +77,7 @@ describe("resolveEffectiveSchedule", () => {
     const overrides = [
       {
         id: "sco_01JTEST0000000000000000001",
+        churchId: DEMO_IDS.churchPrimary,
         date: "2026-12-02",
         type: "mass" as const,
         action: "cancel" as const,
@@ -93,6 +94,7 @@ describe("resolveEffectiveSchedule", () => {
       },
       {
         id: "sco_01JTEST0000000000000000002",
+        churchId: DEMO_IDS.churchPrimary,
         date: "2026-12-02",
         type: "confession" as const,
         action: "modify" as const,

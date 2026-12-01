@@ -15,6 +15,7 @@ export const schema = {
   accounts: auth.accounts,
   verifications: auth.verifications,
   parishProfile: parish.parishProfile,
+  churches: parish.churches,
   clergyStaff: parish.clergyStaff,
   groups: group.groups,
   groupMemberships: group.groupMemberships,

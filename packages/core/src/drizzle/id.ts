@@ -26,6 +26,7 @@ interface IDEntry {
  */
 const registry = {
   user: { prefix: "usr", kind: "nanoid" },
+  church: { prefix: "chr", kind: "nanoid" },
   clergyStaff: { prefix: "stf", kind: "nanoid" },
   group: { prefix: "grp", kind: "nanoid" },
   groupMembership: { prefix: "gmb", kind: "nanoid" },

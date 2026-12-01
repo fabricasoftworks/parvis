@@ -4,7 +4,7 @@ import { announcements, pages } from "./content/content.sql.ts";
 import { ParvisDb, runDbExec } from "./drizzle/client.ts";
 import type { DatabaseError } from "./errors.ts";
 import { groups } from "./group/group.sql.ts";
-import { clergyStaff, parishProfile } from "./parish/parish.sql.ts";
+import { churches, clergyStaff, parishProfile } from "./parish/parish.sql.ts";
 import type { ParishSnapshot } from "./parish/index.ts";
 import { scheduleOverrides, scheduleRules } from "./schedule/schedule.sql.ts";
 
@@ -12,6 +12,7 @@ const now = new Date("2026-12-01T12:00:00.000Z");
 
 // Deterministic valid 30-char Crockford base32 prefixed IDs for the St. Joseph demo parish
 export const DEMO_IDS = {
+  churchPrimary: "chr_01JDEMO0000000000000000001",
   ruleSun730: "scr_01JDEMO0000000000000000001",
   ruleSun930: "scr_01JDEMO0000000000000000002",
   ruleSun1130: "scr_01JDEMO0000000000000000003",
@@ -67,9 +68,32 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       liturgicalThemeAuto: true,
       updatedAt: now,
     },
+    churches: [
+      {
+        id: DEMO_IDS.churchPrimary,
+        slug: "st-joseph",
+        name: "St. Joseph Catholic Church",
+        shortName: "St. Joseph",
+        address: {
+          line1: "412 Cathedral Way",
+          city: "Mendota",
+          stateProvince: "MN",
+          postalCode: "55150",
+          country: "US",
+        },
+        phone: "(651) 555-0148",
+        livestreamUrl: "https://stream.stjosephparish.example",
+        isPrimary: true,
+        sortOrder: 0,
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null,
+      },
+    ],
     scheduleRules: [
       {
         id: DEMO_IDS.ruleSun730,
+        churchId: DEMO_IDS.churchPrimary,
         type: "mass",
         title: "Sunday Mass",
         dayOfWeek: 0,
@@ -86,6 +110,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       },
       {
         id: DEMO_IDS.ruleSun930,
+        churchId: DEMO_IDS.churchPrimary,
         type: "mass",
         title: "Solemn Sunday Mass",
         dayOfWeek: 0,
@@ -102,6 +127,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       },
       {
         id: DEMO_IDS.ruleSun1130,
+        churchId: DEMO_IDS.churchPrimary,
         type: "mass",
         title: "Misa en Español",
         dayOfWeek: 0,
@@ -118,6 +144,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       },
       {
         id: DEMO_IDS.ruleSat1700,
+        churchId: DEMO_IDS.churchPrimary,
         type: "mass",
         title: "Saturday Vigil Mass",
         dayOfWeek: 6,
@@ -134,6 +161,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       },
       {
         id: DEMO_IDS.ruleTue0800,
+        churchId: DEMO_IDS.churchPrimary,
         type: "mass",
         title: "Daily Mass",
         dayOfWeek: 2,
@@ -150,6 +178,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       },
       {
         id: DEMO_IDS.ruleWed0800,
+        churchId: DEMO_IDS.churchPrimary,
         type: "mass",
         title: "Daily Mass",
         dayOfWeek: 3,
@@ -166,6 +195,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       },
       {
         id: DEMO_IDS.ruleThu0800,
+        churchId: DEMO_IDS.churchPrimary,
         type: "mass",
         title: "Daily Mass",
         dayOfWeek: 4,
@@ -182,6 +212,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       },
       {
         id: DEMO_IDS.ruleFri0800,
+        churchId: DEMO_IDS.churchPrimary,
         type: "mass",
         title: "Daily Mass",
         dayOfWeek: 5,
@@ -198,6 +229,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       },
       {
         id: DEMO_IDS.ruleSatConf,
+        churchId: DEMO_IDS.churchPrimary,
         type: "confession",
         title: "Confessions",
         dayOfWeek: 6,
@@ -214,6 +246,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       },
       {
         id: DEMO_IDS.ruleWedConf,
+        churchId: DEMO_IDS.churchPrimary,
         type: "confession",
         title: "Evening Confessions",
         dayOfWeek: 3,
@@ -230,6 +263,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       },
       {
         id: DEMO_IDS.ruleWedAdor,
+        churchId: DEMO_IDS.churchPrimary,
         type: "adoration",
         title: "Eucharistic Adoration & Benediction",
         dayOfWeek: 3,
@@ -249,6 +283,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       {
         id: DEMO_IDS.ovrDec7Vigil,
         date: "2026-12-07",
+        churchId: DEMO_IDS.churchPrimary,
         type: "mass",
         action: "add",
         replacesRuleId: null,
@@ -265,6 +300,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       {
         id: DEMO_IDS.ovrDec8Noon,
         date: "2026-12-08",
+        churchId: DEMO_IDS.churchPrimary,
         type: "mass",
         action: "add",
         replacesRuleId: null,
@@ -281,6 +317,7 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       {
         id: DEMO_IDS.ovrDec8Eve,
         date: "2026-12-08",
+        churchId: DEMO_IDS.churchPrimary,
         type: "mass",
         action: "add",
         replacesRuleId: null,
@@ -505,6 +542,9 @@ export const seedDemoParish: Effect.Effect<void, DatabaseError, ParvisDb> = Effe
 
     yield* runDbExec("seed.parishProfile", () =>
       db.insert(parishProfile).values(demo.profile).onConflictDoNothing(),
+    );
+    yield* Effect.forEach(demo.churches, (church) =>
+      runDbExec("seed.church", () => db.insert(churches).values(church).onConflictDoNothing()),
     );
     yield* Effect.forEach(demo.scheduleRules, (rule) =>
       runDbExec("seed.scheduleRule", () =>

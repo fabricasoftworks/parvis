@@ -22,6 +22,7 @@ const Time24Schema = Schema.String.check(Schema.isPattern(/^([01]\d|2[0-3]):[0-5
 const IsoDateStringSchema = Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/));
 
 export const CreateScheduleRuleInput = Schema.Struct({
+  churchId: Schema.optional(Schema.NullOr(IDSchema("church"))),
   type: Schema.Literals(scheduleTypeValues),
   title: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(160)),
   dayOfWeek: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 6 })),
@@ -35,6 +36,7 @@ export const CreateScheduleRuleInput = Schema.Struct({
 export type CreateScheduleRuleInput = typeof CreateScheduleRuleInput.Type;
 
 export const CreateScheduleOverrideInput = Schema.Struct({
+  churchId: Schema.optional(Schema.NullOr(IDSchema("church"))),
   date: IsoDateStringSchema,
   type: Schema.Literals(scheduleTypeValues),
   action: Schema.Literals(scheduleOverrideActionValues),
@@ -81,6 +83,7 @@ export const createRule = Effect.fn("schedule.createRule")(function* (
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
+    churchId: input.churchId ?? null,
     type: input.type,
     title: input.title,
     dayOfWeek: input.dayOfWeek,
@@ -130,6 +133,7 @@ export const createOverride = Effect.fn("schedule.createOverride")(function* (
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
+    churchId: input.churchId ?? null,
     date: input.date,
     type: input.type,
     action: input.action,

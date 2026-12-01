@@ -1,0 +1,79 @@
+---
+import { DAY_NAMES, formatTime12Hour, resolveEffectiveSchedule } from "@parvis/core/schedule";
+import { getDemoParishSnapshot } from "@parvis/core/seed";
+import ParishLayout from "../../layouts/ParishLayout.astro";
+import { loadParishContext } from "../../lib/parish.ts";
+
+export function getStaticPaths() {
+  return getDemoParishSnapshot().churches.map((church) => ({
+    params: { slug: church.slug },
+  }));
+}
+
+const { snapshot, todayIso, liturgy } = await loadParishContext(Astro.request);
+const church = snapshot.churches.find((c) => c.slug === Astro.params.slug);
+
+if (!church) {
+  return Astro.redirect("/");
+}
+
+const churchRules = snapshot.scheduleRules.filter((r) => r.churchId === church.id);
+const todayEntries = resolveEffectiveSchedule(
+  todayIso,
+  snapshot.scheduleRules,
+  snapshot.scheduleOverrides,
+  { churchId: church.id },
+);
+---
+
+<ParishLayout
+  title={church.name}
+  profile={snapshot.profile}
+  liturgy={liturgy}
+  currentPath={`/churches/${church.slug}`}
+>
+  <a href="/" class="text-xs font-medium text-[var(--parvis-accent)] hover:underline">
+    ← Back to {snapshot.profile.name}
+  </a>
+
+  <article class="mt-4 rounded-[var(--parvis-radius-lg)] border border-[var(--parvis-border)] bg-[var(--parvis-surface)] p-7 sm:p-10">
+    <p class="text-xs font-semibold uppercase tracking-widest text-[var(--parvis-accent)]">
+      Church Campus
+    </p>
+    <h1 class="mt-2 font-serif-display text-3xl sm:text-4xl font-semibold">
+      {church.name}
+    </h1>
+    {church.address && (
+      <p class="mt-3 text-sm text-[var(--parvis-ink-muted)]">
+        {church.address.line1}, {church.address.city}, {church.address.stateProvince}{" "}
+        {church.address.postalCode}
+        {church.phone ? ` · ${church.phone}` : ""}
+      </p>
+    )}
+
+    {todayEntries.length > 0 && (
+      <section class="mt-6 border-t border-[var(--parvis-border)] pt-5">
+        <h2 class="font-serif-display text-xl font-semibold">Today ({todayIso})</h2>
+        <ul class="mt-3 space-y-2 text-sm">
+          {todayEntries.map((entry) => (
+            <li>
+              <strong>{formatTime12Hour(entry.startTime)}</strong> · {entry.title} ({entry.language})
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <section class="mt-6 border-t border-[var(--parvis-border)] pt-5">
+      <h2 class="font-serif-display text-xl font-semibold">Regular Weekly Schedule</h2>
+      <ul class="mt-3 space-y-2 text-sm">
+        {churchRules.map((rule) => (
+          <li>
+            <strong>{DAY_NAMES[rule.dayOfWeek]} {formatTime12Hour(rule.startTime)}</strong>
+            {rule.endTime ? `–${formatTime12Hour(rule.endTime)}` : ""} · {rule.title} ({rule.language})
+          </li>
+        ))}
+      </ul>
+    </section>
+  </article>
+</ParishLayout>

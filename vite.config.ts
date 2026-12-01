@@ -95,7 +95,7 @@ export default defineConfig({
       },
       {
         // React 19 automatic JSX runtime + idiomatic slot props & event handlers
-        files: ["apps/admin/**/*.tsx", "packages/ui/**/*.tsx"],
+        files: ["apps/admin/**/*.tsx", "apps/console/**/*.tsx", "packages/ui/**/*.tsx"],
         rules: {
           "react/react-in-jsx-scope": "off",
           "react-perf/jsx-no-new-function-as-prop": "off",
@@ -130,6 +130,7 @@ export default defineConfig({
           "effect-tsgo vp check --deny-warnings",
           "effect-tsgo tsc --noEmit",
           "vp test run --root packages/core",
+          "vp test run --root packages/platform",
         ],
       },
     },

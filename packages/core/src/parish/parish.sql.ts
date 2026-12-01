@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import * as Schema from "effect/Schema";
 import { id, timestampColumn, timestamps } from "../drizzle/types.ts";
 
@@ -44,6 +44,33 @@ export const parishProfile = sqliteTable("parish_profile", {
     .$onUpdate(() => new Date()),
 });
 
+/**
+ * Physical church buildings / campuses belonging to this parish or pastorate.
+ * - Single-church parishes have 1 primary church (UI hides the switcher).
+ * - Multi-church pastorates / Families of Parishes sharing one domain have N churches,
+ *   each with its own address, schedule filter, and `/churches/:slug` page.
+ */
+export const churches = sqliteTable(
+  "churches",
+  {
+    ...id("church"),
+    ...timestamps,
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    shortName: text("short_name"),
+    address: text("address", { mode: "json" }).$type<ParishAddress>(),
+    phone: text("phone"),
+    livestreamUrl: text("livestream_url"),
+    isPrimary: integer("is_primary", { mode: "boolean" }).notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex("churches_slug_active_uidx")
+      .on(table.slug)
+      .where(sql`${table.deletedAt} is null`),
+  ],
+);
+
 export const clergyStaff = sqliteTable(
   "clergy_staff",
   {
@@ -65,4 +92,5 @@ export const clergyStaff = sqliteTable(
 );
 
 export type ParishProfile = typeof parishProfile.$inferSelect;
+export type Church = typeof churches.$inferSelect;
 export type ClergyStaffMember = typeof clergyStaff.$inferSelect;

@@ -6,8 +6,9 @@
   "scripts": {
     "dev:site": "pnpm --filter @parvis/site dev",
     "dev:admin": "pnpm --filter @parvis/admin dev",
+    "dev:console": "pnpm --filter @parvis/console dev",
     "dev:docs": "pnpm --filter @parvis/docs dev",
-    "build": "pnpm --filter @parvis/core build && pnpm --filter @parvis/ui build && pnpm --filter @parvis/site build && pnpm --filter @parvis/admin build && pnpm --filter @parvis/docs build",
+    "build": "pnpm --filter @parvis/core build && pnpm --filter @parvis/platform build && pnpm --filter @parvis/ui build && pnpm --filter @parvis/site build && pnpm --filter @parvis/admin build && pnpm --filter @parvis/console build && pnpm --filter @parvis/docs build",
     "prepare": "vp hooks enable || true",
     "check": "vp run ci",
     "check:fix": "effect-tsgo vp check --fix",

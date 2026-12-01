@@ -5,6 +5,7 @@ export interface EffectiveScheduleEntry {
   readonly id: string;
   readonly sourceRuleId: string | null;
   readonly overrideId: string | null;
+  readonly churchId: string | null;
   readonly date: string;
   readonly type: ScheduleType;
   readonly title: string;
@@ -16,6 +17,11 @@ export interface EffectiveScheduleEntry {
   readonly isVigil: boolean;
   readonly status: "regular" | "modified" | "added" | "cancelled";
   readonly overrideReason: string | null;
+}
+
+export interface ResolveScheduleOptions {
+  readonly filterType?: ScheduleType | undefined;
+  readonly churchId?: string | undefined;
 }
 
 export const DAY_NAMES = [
@@ -44,16 +50,29 @@ function capitalize(str: string): string {
 /**
  * Resolve the exact effective schedule for a specific calendar date by applying
  * active date-specific overrides (`add` / `modify` / `cancel`) onto active recurring rules.
+ * Supports filtering by liturgy type and/or specific church in multi-church pastorates.
  */
 export function resolveEffectiveSchedule(
   isoDate: string,
   rules: readonly ScheduleRule[],
   overrides: readonly ScheduleOverride[],
-  filterType?: ScheduleType,
+  filterOrOptions?: ScheduleType | ResolveScheduleOptions,
 ): EffectiveScheduleEntry[] {
+  const options: ResolveScheduleOptions =
+    typeof filterOrOptions === "string" ? { filterType: filterOrOptions } : (filterOrOptions ?? {});
+
+  const { filterType, churchId } = options;
   const dayOfWeek = parseIsoDate(isoDate).getUTCDay();
+
+  const matchesChurch = (entryChurchId: string | null) =>
+    churchId === undefined || entryChurchId === churchId;
+
   const dayOverrides = overrides.filter(
-    (o) => o.deletedAt === null && o.date === isoDate && (!filterType || o.type === filterType),
+    (o) =>
+      o.deletedAt === null &&
+      o.date === isoDate &&
+      (filterType === undefined || o.type === filterType) &&
+      matchesChurch(o.churchId),
   );
 
   const overrideByRuleId = new Map<string, ScheduleOverride>();
@@ -74,7 +93,8 @@ export function resolveEffectiveSchedule(
       r.deletedAt === null &&
       r.isActive &&
       r.dayOfWeek === dayOfWeek &&
-      (!filterType || r.type === filterType),
+      (filterType === undefined || r.type === filterType) &&
+      matchesChurch(r.churchId),
   );
 
   for (const rule of matchingRules) {
@@ -84,6 +104,7 @@ export function resolveEffectiveSchedule(
         id: `${rule.id}:${isoDate}`,
         sourceRuleId: rule.id,
         overrideId: null,
+        churchId: rule.churchId,
         date: isoDate,
         type: rule.type,
         title: rule.title,
@@ -101,6 +122,7 @@ export function resolveEffectiveSchedule(
         id: `${rule.id}:${isoDate}:cancelled`,
         sourceRuleId: rule.id,
         overrideId: override.id,
+        churchId: rule.churchId,
         date: isoDate,
         type: rule.type,
         title: override.title ?? rule.title,
@@ -118,6 +140,7 @@ export function resolveEffectiveSchedule(
         id: `${rule.id}:${isoDate}:modified`,
         sourceRuleId: rule.id,
         overrideId: override.id,
+        churchId: override.churchId ?? rule.churchId,
         date: isoDate,
         type: override.type,
         title: override.title ?? rule.title,
@@ -138,6 +161,7 @@ export function resolveEffectiveSchedule(
       id: `override:${added.id}`,
       sourceRuleId: null,
       overrideId: added.id,
+      churchId: added.churchId,
       date: isoDate,
       type: added.type,
       title: added.title ?? `Special ${capitalize(added.type)}`,

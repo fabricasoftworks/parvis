@@ -1,28 +1,31 @@
 ---
 title: Architecture Overview
-description: How Parvis structures its vertical Effect v4 domains, soft deletes, and 100% open-source parity between self-hosted D1 and hosted Turso.
+description: How Parvis structures its vertical Effect v4 domains, multi-church pastorates, and open-source Console for parvis.church and diocesan hosting.
 ---
 
 ## Monorepo Layout
 
-| Package / App               | Role                                                                                                                                                  | Stack                                                            |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `@parvis/core`              | Vertical Effect v4 domain modules (`parish`, `schedule`, `bulletin`, `media`, `group`, `content`, `auth`, `tenant`) with co-located `*.sql.ts` tables | Effect v4, Drizzle ORM, SQLite (D1 + Turso/libSQL), Better Auth  |
-| `@parvis/ui`                | Shared liturgical design tokens & accessible headless UI components                                                                                   | Vercel UI SDK (`@ui-sdk/core`, `@ui-sdk/react`), Tailwind CSS v4 |
-| `@parvis/site`              | Public parish website (zero-JS default, fast mobile load)                                                                                             | Astro 7                                                          |
-| `@parvis/admin`             | Parish CMS administration panel                                                                                                                       | TanStack Start, React 19                                         |
-| `@parvis/docs`              | Documentation & self-hosting site (`parviscms.org`)                                                                                                   | Astro Starlight                                                  |
-| `infra/` + `alchemy.run.ts` | Modular Cloudflare infrastructure-as-code (D1, R2, KV, Site, Admin)                                                                                   | Alchemy (`alchemy.run`)                                          |
+| Package / App               | Role                                                                                                                                                              | Stack                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `@parvis/core`              | Vertical Effect v4 parish & pastorate domains (`parish`, `schedule`, `bulletin`, `media`, `group`, `content`, `auth`, `tenant`) with co-located `*.sql.ts` tables | Effect v4, Drizzle ORM, SQLite (D1 + Turso/libSQL), Better Auth  |
+| `@parvis/platform`          | Open-source multi-parish / diocesan hosting backend (tenant registry, custom domains + shared-domain path prefixes, Turso provisioner, KV routing cache)          | Effect v4, Drizzle ORM, SQLite                                   |
+| `@parvis/ui`                | Shared liturgical design tokens & accessible headless UI components                                                                                               | Vercel UI SDK (`@ui-sdk/core`, `@ui-sdk/react`), Tailwind CSS v4 |
+| `@parvis/site`              | Public parish & multi-church pastorate website (zero-JS default, fast mobile load)                                                                                | Astro 7                                                          |
+| `@parvis/admin`             | Parish CMS administration panel                                                                                                                                   | TanStack Start, React 19                                         |
+| `@parvis/console`           | Open-source multi-parish & diocesan host console (`parvis.church` + diocesan self-hosting)                                                                        | TanStack Start, React 19                                         |
+| `@parvis/docs`              | Documentation & self-hosting site (`parviscms.org`)                                                                                                               | Astro Starlight                                                  |
+| `infra/` + `alchemy.run.ts` | Modular Cloudflare infrastructure-as-code (D1, R2, KV, Site, Admin, Console)                                                                                      | Alchemy (`alchemy.run`)                                          |
 
 ## Core Domain Conventions
 
-- **Prefixed Crockford base32 IDs (`drizzle/id.ts`):** Every mutable entity gets a 30-character Web Crypto nanoid (`scr_...`, `bul_...`, `grp_...`, `med_...`), while append-only records like `media_tombstones` (`mtb_...`) use ULIDs.
+- **Multi-church pastorates (`churches`):** Single parishes have 1 primary church; Families of Parishes / Pastorates sharing one domain add N churches (`chr_...`), unlocking unified Mass filtering and `/churches/:slug` campus pages inside one database.
+- **Prefixed Crockford base32 IDs (`drizzle/id.ts`):** Every mutable entity gets a 30-character Web Crypto nanoid (`chr_...`, `scr_...`, `bul_...`, `grp_...`, `med_...`, `tnt_...`, `dom_...`), while append-only records like `media_tombstones` (`mtb_...`) and `migration_runs` (`mig_...`) use ULIDs.
 - **Soft deletes & R2 tombstones:** Content tables include `deleted_at` via shared `timestamps`; public queries filter `deleted_at IS NULL`, and deleting bulletins or media enqueues a tombstone so R2 objects are swept safely.
 - **Explicit `Actor` authorization (`actor.ts`):** Domain writes `yield* Actor` and enforce `parish_admin`, `parish_editor`, or scoped `group_leader` roles right beside the database mutation.
 
-## Self-Hosted D1 vs. Hosted Turso (`parvis.church`)
+## Self-Hosted D1 vs. Hosted / Diocesan Console (`parvis.church`)
 
-Parvis maintains **100% feature parity** between self-hosted and hosted deployments through the `TenantResolver` and `ParvisDb` Effect services:
+Parvis maintains **100% open-source parity** across single-parish self-hosting, multi-church pastorates, and diocesan / non-profit multi-tenant hosting:
 
-- **Self-hosted (default):** Uses a single Cloudflare **D1** binding provisioned by `infra/database.ts`.
-- **Hosted platform (`parvis.church`):** Uses **Turso (libSQL)** with one isolated SQLite database per parish resolved dynamically from the incoming `Host` header — zero redeploys when onboarding a new parish, and one-click SQLite export if a parish ever chooses to self-host.
+- **Self-hosted single parish or pastorate:** Uses a single Cloudflare **D1** binding provisioned by `infra/database.ts`.
+- **Hosted platform (`parvis.church`) or self-hosted Diocesan Console:** Deploys `@parvis/console` (`infra/console.ts`) and `@parvis/platform` to provision isolated **Turso (libSQL)** databases per parish/pastorate and publish `Host` (and optional shared-domain `pathPrefix`) routes to Cloudflare KV for `TenantResolver.layerMultiTenantTurso`.

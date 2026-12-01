@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { id, prefixedID, timestamps } from "../drizzle/types.ts";
+import { churches } from "../parish/parish.sql.ts";
 
 export const scheduleTypeValues = ["mass", "confession", "adoration", "devotion"] as const;
 export type ScheduleType = (typeof scheduleTypeValues)[number];
@@ -13,6 +14,10 @@ export const scheduleRules = sqliteTable(
   {
     ...id("scheduleRule"),
     ...timestamps,
+    /** Optional FK to a specific church/campus in multi-church pastorates */
+    churchId: prefixedID("church_id").references(() => churches.id, {
+      onDelete: "set null",
+    }),
     type: text("type", { enum: scheduleTypeValues }).notNull(),
     title: text("title").notNull(),
     /** 0 = Sunday, 1 = Monday, ..., 6 = Saturday */
@@ -28,6 +33,7 @@ export const scheduleRules = sqliteTable(
   },
   (table) => [
     index("schedule_rules_day_type_idx").on(table.dayOfWeek, table.type),
+    index("schedule_rules_church_idx").on(table.churchId),
     check("schedule_rules_dow_chk", sql`${table.dayOfWeek} between 0 and 6`),
     check(
       "schedule_rules_type_chk",
@@ -41,6 +47,9 @@ export const scheduleOverrides = sqliteTable(
   {
     ...id("scheduleOverride"),
     ...timestamps,
+    churchId: prefixedID("church_id").references(() => churches.id, {
+      onDelete: "set null",
+    }),
     /** ISO calendar date in parish timezone: "YYYY-MM-DD" */
     date: text("date").notNull(),
     type: text("type", { enum: scheduleTypeValues }).notNull(),
@@ -57,6 +66,7 @@ export const scheduleOverrides = sqliteTable(
   },
   (table) => [
     index("schedule_overrides_date_idx").on(table.date),
+    index("schedule_overrides_church_idx").on(table.churchId),
     check("schedule_overrides_action_chk", sql`${table.action} in ('add', 'cancel', 'modify')`),
     check(
       "schedule_overrides_type_chk",

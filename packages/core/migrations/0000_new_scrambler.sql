@@ -163,6 +163,22 @@ CREATE TABLE `media_tombstones` (
 );
 --> statement-breakpoint
 CREATE INDEX `media_tombstones_swept_idx` ON `media_tombstones` (`swept_at`);--> statement-breakpoint
+CREATE TABLE `churches` (
+	`id` text PRIMARY KEY NOT NULL,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	`deleted_at` integer,
+	`slug` text NOT NULL,
+	`name` text NOT NULL,
+	`short_name` text,
+	`address` text,
+	`phone` text,
+	`livestream_url` text,
+	`is_primary` integer DEFAULT false NOT NULL,
+	`sort_order` integer DEFAULT 0 NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `churches_slug_active_uidx` ON `churches` (`slug`) WHERE "churches"."deleted_at" is null;--> statement-breakpoint
 CREATE TABLE `clergy_staff` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
@@ -202,6 +218,7 @@ CREATE TABLE `schedule_overrides` (
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
 	`deleted_at` integer,
+	`church_id` text,
 	`date` text NOT NULL,
 	`type` text NOT NULL,
 	`action` text NOT NULL,
@@ -212,17 +229,20 @@ CREATE TABLE `schedule_overrides` (
 	`language` text,
 	`location` text,
 	`reason` text NOT NULL,
+	FOREIGN KEY (`church_id`) REFERENCES `churches`(`id`) ON UPDATE no action ON DELETE set null,
 	FOREIGN KEY (`replaces_rule_id`) REFERENCES `schedule_rules`(`id`) ON UPDATE no action ON DELETE set null,
 	CONSTRAINT "schedule_overrides_action_chk" CHECK("schedule_overrides"."action" in ('add', 'cancel', 'modify')),
 	CONSTRAINT "schedule_overrides_type_chk" CHECK("schedule_overrides"."type" in ('mass', 'confession', 'adoration', 'devotion'))
 );
 --> statement-breakpoint
 CREATE INDEX `schedule_overrides_date_idx` ON `schedule_overrides` (`date`);--> statement-breakpoint
+CREATE INDEX `schedule_overrides_church_idx` ON `schedule_overrides` (`church_id`);--> statement-breakpoint
 CREATE TABLE `schedule_rules` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
 	`deleted_at` integer,
+	`church_id` text,
 	`type` text NOT NULL,
 	`title` text NOT NULL,
 	`day_of_week` integer NOT NULL,
@@ -233,8 +253,10 @@ CREATE TABLE `schedule_rules` (
 	`notes` text,
 	`is_vigil` integer DEFAULT false NOT NULL,
 	`is_active` integer DEFAULT true NOT NULL,
+	FOREIGN KEY (`church_id`) REFERENCES `churches`(`id`) ON UPDATE no action ON DELETE set null,
 	CONSTRAINT "schedule_rules_dow_chk" CHECK("schedule_rules"."day_of_week" between 0 and 6),
 	CONSTRAINT "schedule_rules_type_chk" CHECK("schedule_rules"."type" in ('mass', 'confession', 'adoration', 'devotion'))
 );
 --> statement-breakpoint
-CREATE INDEX `schedule_rules_day_type_idx` ON `schedule_rules` (`day_of_week`,`type`);
+CREATE INDEX `schedule_rules_day_type_idx` ON `schedule_rules` (`day_of_week`,`type`);--> statement-breakpoint
+CREATE INDEX `schedule_rules_church_idx` ON `schedule_rules` (`church_id`);

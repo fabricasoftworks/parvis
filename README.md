@@ -6,8 +6,8 @@
 
 Parvis gives parishes a fast, dignified, always-accurate online presence — making Mass times, Confession schedules, Holy Day overrides, weekly bulletins, and parish ministries effortless to keep current.
 
-- **Self-hostable:** Deploy directly to your parish's own free Cloudflare account (Workers + D1 + R2) with a single `pnpm alchemy:deploy`.
-- **Hosted non-profit option (coming soon at `parvis.church`):** Multi-tenant hosting powered by the exact same open-source apps + isolated per-parish Turso (libSQL) databases — 100% feature parity, zero paywalled features.
+- **Self-hostable:** Deploy a single parish or multi-church pastorate to your own free Cloudflare account (Workers + D1 + R2) with `pnpm alchemy:deploy` — or self-host the full multi-parish **Parvis Console** for an entire diocese.
+- **Hosted non-profit option (coming soon at `parvis.church`):** Powered by the exact same open-source `site`, `admin`, and `console` apps + isolated per-parish Turso (libSQL) databases — 100% open source, zero paywalled features.
 - **Docs & self-hosting guides:** `parviscms.org` (`apps/docs`).
 
 ## Architecture
@@ -15,15 +15,15 @@ Parvis gives parishes a fast, dignified, always-accurate online presence — mak
 ```text
 parvis/
 ├── alchemy.run.ts          # Single-stack Alchemy composition entrypoint
-├── infra/                  # Modular Cloudflare resources (database, storage, site, admin)
+├── infra/                  # Modular Cloudflare resources (database, storage, site, admin, console)
 ├── vite.config.ts          # Vite+ (vp) fmt, type-aware Oxlint + @effect/tsgo strict rules, vp run ci
 ├── .vite-hooks/pre-push    # Runs `vp run ci` before every push
 ├── packages/
-│   ├── core/               # @parvis/core — Vertical Effect v4 domain modules
+│   ├── core/               # @parvis/core — Vertical Effect v4 parish domain modules
 │   │   └── src/
 │   │       ├── actor.ts    # Effect Actor service (Public, ParishAdmin, ParishEditor, GroupLeader, System)
 │   │       ├── drizzle/    # Prefixed Crockford base32 IDs, soft-delete timestamps, ParvisDb (D1 + Turso)
-│   │       ├── parish/     # Parish profile, clergy/staff, snapshot composition
+│   │       ├── parish/     # Parish profile, multi-church pastorate campuses, clergy/staff, snapshot
 │   │       ├── schedule/   # Mass/Confession/Adoration rules, Holy Day overrides, liturgical calendar
 │   │       ├── bulletin/   # First-class weekly bulletins + R2 tombstone enqueue
 │   │       ├── media/      # MediaStorage Effect service (R2 / memory) + tombstone sweeper
@@ -31,10 +31,15 @@ parvis/
 │   │       ├── content/    # Announcements & pages (parish-wide or group-scoped)
 │   │       ├── auth/       # Better Auth (magic link + optional password)
 │   │       └── tenant/     # TenantResolver seam (single-parish D1 + multi-tenant Turso)
+│   ├── platform/           # @parvis/platform — Open-source multi-parish / diocesan console domain
+│   │   └── src/
+│   │       ├── tenant/     # Tenant registry, custom domains + shared-domain path routing, migration logs
+│   │       └── provisioner/# TursoProvisioner, CloudflareDomains, TenantRoutingCache (KV), provisionTenant
 │   └── ui/                 # @parvis/ui — Shared liturgical tokens + @ui-sdk/react components
 └── apps/
-    ├── site/               # @parvis/site — Astro 7 public parish website
+    ├── site/               # @parvis/site — Astro 7 public parish & pastorate website
     ├── admin/              # @parvis/admin — TanStack Start parish CMS admin
+    ├── console/            # @parvis/console — TanStack Start multi-parish & diocesan host console
     └── docs/               # @parvis/docs — Astro Starlight docs (parviscms.org)
 ```
 
@@ -46,10 +51,11 @@ pnpm install
 # Unified CI pass: Oxfmt + type-aware Oxlint + @effect/tsgo strict rules + tsrs + infra tsc + tests
 pnpm check
 
-# Start individual apps locally (uses realistic St. Joseph Parish demo data out of the box)
-pnpm dev:site    # http://localhost:4321
-pnpm dev:admin   # http://localhost:3001
-pnpm dev:docs    # http://localhost:4322
+# Start individual apps locally (uses realistic demo data out of the box)
+pnpm dev:site     # http://localhost:4321
+pnpm dev:admin    # http://localhost:3001
+pnpm dev:console  # http://localhost:3002
+pnpm dev:docs     # http://localhost:4322
 
 # Full-stack Cloudflare local dev & deployment via Alchemy
 pnpm alchemy:dev
