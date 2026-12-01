@@ -1,5 +1,7 @@
 import { Actor } from "@parvis/core/actor";
-import { createParvisAuth } from "@parvis/core/auth";
+import type { ActorInfo } from "@parvis/core/actor";
+import * as Auth from "@parvis/core/auth";
+import type { AuthenticatedSessionUser } from "@parvis/core/auth";
 import { createLocalDb, createTursoDb, ParvisDb } from "@parvis/core/drizzle";
 import type { ParvisDatabase } from "@parvis/core/drizzle";
 import { StorageError } from "@parvis/core/errors";
@@ -8,6 +10,7 @@ import * as Parish from "@parvis/core/parish";
 import { formatIsoDate, getLiturgicalDayInfo } from "@parvis/core/schedule";
 import { getDemoParishSnapshot, seedDemoParish } from "@parvis/core/seed";
 import { TenantResolver } from "@parvis/core/tenant";
+import { getRequest } from "@tanstack/react-start/server";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -133,20 +136,35 @@ async function ensureLocalSqliteBootstrapped(dbUrl: string): Promise<void> {
 
 export type AdminRuntimeServices = ParvisDb | Media.MediaStorage | Actor;
 
-/**
- * Execute an Effect program against the active parish runtime:
- * - On Cloudflare Workers / Alchemy: uses native `DB` (D1) + `MEDIA` (R2) bindings.
- * - With `TURSO_DATABASE_URL`: connects to Turso over HTTP.
- * - In standalone local dev: auto-bootstraps `.parvis-dev.db` + `.parvis-dev-media/`.
- */
-export async function runAdminEffect<A, E>(
+export interface RunAdminEffectOptions {
+  readonly request?: Request | undefined;
+  readonly actor?: ActorInfo | undefined;
+}
+
+export interface AdminSessionStatus {
+  readonly user: AuthenticatedSessionUser | null;
+  readonly actor: ActorInfo;
+  readonly hasAnyUsers: boolean;
+  readonly authBypassed: boolean;
+}
+
+function getActiveRequest(explicit?: Request): Request | undefined {
+  if (explicit !== undefined) {
+    return explicit;
+  }
+  try {
+    return getRequest();
+  } catch {
+    return undefined;
+  }
+}
+
+async function runWithExplicitActor<A, E>(
   effect: Effect.Effect<A, E, AdminRuntimeServices>,
+  actor: ActorInfo,
 ): Promise<{ readonly data: A; readonly source: "d1" | "turso" | "local" }> {
   const cfEnv = await getCloudflareEnv();
-  const actorLayer = Actor.layer({
-    type: "parish_admin",
-    userId: "usr_01JDEVADMIN000000000000000",
-  });
+  const actorLayer = Actor.layer(actor);
 
   if (cfEnv.DB !== undefined) {
     const storageLayer =
@@ -211,7 +229,7 @@ export async function resolveAdminDb(request: Request): Promise<ParvisDatabase> 
   return db;
 }
 
-export async function createAdminAuthForRequest(request: Request) {
+export async function createAdminAuthForRequest(request: Request): Promise<Auth.ParvisAuth> {
   const cfEnv = await getCloudflareEnv();
   const db = await resolveAdminDb(request);
   const url = new URL(request.url);
@@ -221,11 +239,82 @@ export async function createAdminAuthForRequest(request: Request) {
     process.env["BETTER_AUTH_SECRET"] ??
     "parvis-dev-only-secret-change-in-production-32chars";
 
-  return createParvisAuth({
+  return Auth.createParvisAuth({
     db,
     baseURL: process.env["BETTER_AUTH_URL"] ?? url.origin,
     secret,
   });
+}
+
+/**
+ * Resolve the current Better Auth session and `ActorInfo` for the incoming request.
+ * Never bypasses auth in production or on Cloudflare Workers.
+ */
+export async function getAdminSessionStatus(
+  explicitRequest?: Request,
+): Promise<AdminSessionStatus> {
+  const { data: hasAnyUsers, source } = await runWithExplicitActor(Auth.hasAnyUsers, {
+    type: "system",
+    reason: "auth.session_check",
+  });
+
+  const request = getActiveRequest(explicitRequest);
+  if (request !== undefined) {
+    const auth = await createAdminAuthForRequest(request);
+    const resolved = await Auth.resolveActorFromSession(auth, request.headers);
+    if (resolved.user !== null) {
+      return {
+        user: resolved.user,
+        actor: resolved.actor,
+        hasAnyUsers,
+        authBypassed: false,
+      };
+    }
+  }
+
+  // Explicit local-only dev escape hatch (never active on Cloudflare D1 or in production)
+  const devBypassAllowed =
+    source === "local" &&
+    process.env["NODE_ENV"] !== "production" &&
+    process.env["PARVIS_DEV_BYPASS_AUTH"] === "true";
+
+  if (devBypassAllowed) {
+    const devUser: AuthenticatedSessionUser = {
+      id: "usr_01JDEVADMIN000000000000000",
+      email: "dev-admin@parvis.local",
+      name: "Local Dev Admin",
+      role: "parish_admin",
+    };
+    return {
+      user: devUser,
+      actor: { type: "parish_admin", userId: devUser.id },
+      hasAnyUsers: true,
+      authBypassed: true,
+    };
+  }
+
+  return {
+    user: null,
+    actor: { type: "public" },
+    hasAnyUsers,
+    authBypassed: false,
+  };
+}
+
+/**
+ * Execute an Effect program against the active parish runtime using the
+ * authenticated Better Auth session's `ActorInfo` (unless an explicit actor is supplied).
+ */
+export async function runAdminEffect<A, E>(
+  effect: Effect.Effect<A, E, AdminRuntimeServices>,
+  options?: RunAdminEffectOptions,
+): Promise<{ readonly data: A; readonly source: "d1" | "turso" | "local" }> {
+  if (options?.actor !== undefined) {
+    return runWithExplicitActor(effect, options.actor);
+  }
+
+  const session = await getAdminSessionStatus(options?.request);
+  return runWithExplicitActor(effect, session.actor);
 }
 
 export async function loadAdminParishOverview() {

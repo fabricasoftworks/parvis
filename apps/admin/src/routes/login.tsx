@@ -1,5 +1,5 @@
 import { ParvisButton, ParvisCard, Tabs, TabsList, TabsPanel, TabsTab } from "@parvis/ui";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import * as React from "react";
 import { authClient } from "../lib/auth-client.ts";
 
@@ -8,6 +8,8 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
+  const router = useRouter();
+  const navigate = useNavigate();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [status, setStatus] = React.useState<string | null>(null);
@@ -42,6 +44,8 @@ function LoginPage() {
       return;
     }
     setStatus("Signed in! Redirecting...");
+    await router.invalidate();
+    await navigate({ to: "/" });
   }
 
   return (
@@ -150,12 +154,12 @@ function LoginPage() {
           </TabsPanel>
         </Tabs>
 
-        {status && (
+        {status !== null && (
           <p className="mt-4 rounded-[var(--parvis-radius-sm)] bg-[var(--parvis-liturgy-green-soft)] px-3 py-2 text-xs text-[var(--parvis-liturgy-green)]">
             {status}
           </p>
         )}
-        {error && (
+        {error !== null && (
           <p className="mt-4 rounded-[var(--parvis-radius-sm)] bg-[var(--parvis-liturgy-red-soft)] px-3 py-2 text-xs text-[var(--parvis-liturgy-red)]">
             {error}
           </p>

@@ -6,6 +6,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vitest";
 import { Actor } from "../actor.ts";
+import * as Auth from "../auth/index.ts";
 import * as Bulletin from "../bulletin/index.ts";
 import { ParvisDb } from "../drizzle/client.ts";
 import { DatabaseError } from "../errors.ts";
@@ -143,5 +144,86 @@ describe("vertical domain integration (migrations, soft deletes, Actor auth, tom
       }).pipe(Effect.provide(publicLayer)),
     );
     expect(Exit.isFailure(exit)).toBe(true);
+  });
+
+  it("issues usr_ IDs via Better Auth, enforces single-use initial admin promotion, and resolves Actor from session", async () => {
+    const program = Effect.gen(function* () {
+      yield* applyMigrations;
+
+      const initiallyHasUsers = yield* Auth.hasAnyUsers;
+      const { db } = yield* ParvisDb;
+      const auth = Auth.createParvisAuth({
+        db,
+        baseURL: "http://localhost:3001",
+        secret: "parvis-test-secret-with-at-least-32-characters",
+      });
+
+      const unauthenticated = yield* Effect.tryPromise({
+        try: () => Auth.resolveActorFromSession(auth, new Headers()),
+        catch: (cause) => new DatabaseError({ operation: "auth.unauthenticated", cause }),
+      });
+
+      const signUpResponse = yield* Effect.tryPromise({
+        try: () =>
+          auth.api.signUpEmail({
+            asResponse: true,
+            body: {
+              name: "Fr. Thomas Aquinas",
+              email: "pastor@stjosephparish.org",
+              password: "StrongParishPassword123!",
+            },
+          }),
+        catch: (cause) => new DatabaseError({ operation: "auth.signUpEmail", cause }),
+      });
+
+      const setCookie = signUpResponse.headers.get("set-cookie") ?? "";
+      const cookiePair = setCookie.split(";")[0] ?? "";
+      const signedInHeaders = new Headers({ cookie: cookiePair });
+
+      const beforePromotion = yield* Effect.tryPromise({
+        try: () => Auth.resolveActorFromSession(auth, signedInHeaders),
+        catch: (cause) => new DatabaseError({ operation: "auth.beforePromotion", cause }),
+      });
+
+      const promotedId =
+        beforePromotion.user !== null
+          ? yield* Auth.promoteInitialAdmin(beforePromotion.user.id)
+          : "";
+
+      const secondPromotionFailed =
+        beforePromotion.user !== null
+          ? Exit.isFailure(yield* Effect.exit(Auth.promoteInitialAdmin(beforePromotion.user.id)))
+          : false;
+
+      const afterPromotion = yield* Effect.tryPromise({
+        try: () => Auth.resolveActorFromSession(auth, signedInHeaders),
+        catch: (cause) => new DatabaseError({ operation: "auth.afterPromotion", cause }),
+      });
+
+      const hasUsersAfter = yield* Auth.hasAnyUsers;
+
+      return {
+        initiallyHasUsers,
+        hasUsersAfter,
+        unauthenticated,
+        beforePromotion,
+        promotedId,
+        secondPromotionFailed,
+        afterPromotion,
+      };
+    });
+
+    const result = await Effect.runPromise(
+      program.pipe(Effect.provide(ParvisDb.layerLocal(":memory:"))),
+    );
+
+    expect(result.initiallyHasUsers).toBe(false);
+    expect(result.hasUsersAfter).toBe(true);
+    expect(result.unauthenticated.actor.type).toBe("public");
+    expect(result.beforePromotion.user?.id.startsWith("usr_")).toBe(true);
+    expect(result.beforePromotion.actor.type).toBe("parish_editor");
+    expect(result.promotedId).toBe(result.beforePromotion.user?.id);
+    expect(result.secondPromotionFailed).toBe(true);
+    expect(result.afterPromotion.actor.type).toBe("parish_admin");
   });
 });

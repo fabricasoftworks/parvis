@@ -14,6 +14,8 @@ import { Route as BulletinsRouteImport } from './routes/bulletins'
 import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SchedulesRouteImport } from './routes/schedules'
+import { Route as SetupRouteImport } from './routes/setup'
+import { Route as ApiSetupRouteImport } from './routes/api/setup'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBulletinsUploadRouteImport } from './routes/api/bulletins/upload'
 import { Route as ApiMediaSplatRouteImport } from './routes/api/media/$'
@@ -43,6 +45,16 @@ const SchedulesRoute = SchedulesRouteImport.update({
   path: '/schedules',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSetupRoute = ApiSetupRouteImport.update({
+  id: '/api/setup',
+  path: '/api/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -65,6 +77,8 @@ export interface FileRoutesByFullPath {
   '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
   '/schedules': typeof SchedulesRoute
+  '/setup': typeof SetupRoute
+  '/api/setup': typeof ApiSetupRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bulletins/upload': typeof ApiBulletinsUploadRoute
   '/api/media/$': typeof ApiMediaSplatRoute
@@ -75,6 +89,8 @@ export interface FileRoutesByTo {
   '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
   '/schedules': typeof SchedulesRoute
+  '/setup': typeof SetupRoute
+  '/api/setup': typeof ApiSetupRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bulletins/upload': typeof ApiBulletinsUploadRoute
   '/api/media/$': typeof ApiMediaSplatRoute
@@ -86,6 +102,8 @@ export interface FileRoutesById {
   '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
   '/schedules': typeof SchedulesRoute
+  '/setup': typeof SetupRoute
+  '/api/setup': typeof ApiSetupRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bulletins/upload': typeof ApiBulletinsUploadRoute
   '/api/media/$': typeof ApiMediaSplatRoute
@@ -98,6 +116,8 @@ export interface FileRouteTypes {
     | '/groups'
     | '/login'
     | '/schedules'
+    | '/setup'
+    | '/api/setup'
     | '/api/auth/$'
     | '/api/bulletins/upload'
     | '/api/media/$'
@@ -108,6 +128,8 @@ export interface FileRouteTypes {
     | '/groups'
     | '/login'
     | '/schedules'
+    | '/setup'
+    | '/api/setup'
     | '/api/auth/$'
     | '/api/bulletins/upload'
     | '/api/media/$'
@@ -118,6 +140,8 @@ export interface FileRouteTypes {
     | '/groups'
     | '/login'
     | '/schedules'
+    | '/setup'
+    | '/api/setup'
     | '/api/auth/$'
     | '/api/bulletins/upload'
     | '/api/media/$'
@@ -129,6 +153,8 @@ export interface RootRouteChildren {
   GroupsRoute: typeof GroupsRoute
   LoginRoute: typeof LoginRoute
   SchedulesRoute: typeof SchedulesRoute
+  SetupRoute: typeof SetupRoute
+  ApiSetupRoute: typeof ApiSetupRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBulletinsUploadRoute: typeof ApiBulletinsUploadRoute
   ApiMediaSplatRoute: typeof ApiMediaSplatRoute
@@ -171,6 +197,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchedulesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/setup': {
+      id: '/api/setup'
+      path: '/api/setup'
+      fullPath: '/api/setup'
+      preLoaderRoute: typeof ApiSetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -201,6 +241,8 @@ const rootRouteChildren: RootRouteChildren = {
   GroupsRoute: GroupsRoute,
   LoginRoute: LoginRoute,
   SchedulesRoute: SchedulesRoute,
+  SetupRoute: SetupRoute,
+  ApiSetupRoute: ApiSetupRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBulletinsUploadRoute: ApiBulletinsUploadRoute,
   ApiMediaSplatRoute: ApiMediaSplatRoute,

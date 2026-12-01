@@ -1,8 +1,38 @@
-import { HeadContent, Link, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
+import { ParvisBadge, ParvisButton } from "@parvis/ui";
+import {
+  HeadContent,
+  Link,
+  Outlet,
+  Scripts,
+  createRootRoute,
+  redirect,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import type * as React from "react";
+import { authClient } from "../lib/auth-client.ts";
+import { getAdminSessionStatus } from "../lib/parish-server.ts";
 import appCss from "../styles/app.css?url";
 
+const fetchRootSession = createServerFn({ method: "GET" }).handler(async () => {
+  return getAdminSessionStatus();
+});
+
 export const Route = createRootRoute({
+  beforeLoad: async ({ location }) => {
+    const session = await fetchRootSession();
+    const isAuthPage = location.pathname === "/login" || location.pathname === "/setup";
+
+    if (!session.hasAnyUsers && location.pathname !== "/setup") {
+      redirect({ to: "/setup", throw: true });
+    }
+    if (session.hasAnyUsers && session.user === null && !isAuthPage) {
+      redirect({ to: "/login", throw: true });
+    }
+
+    return { session };
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -22,6 +52,16 @@ const navItems = [
 ] as const;
 
 function RootLayout() {
+  const { session } = Route.useRouteContext();
+  const router = useRouter();
+  const navigate = useNavigate();
+
+  async function handleSignOut() {
+    await authClient.signOut();
+    await router.invalidate();
+    await navigate({ to: "/login" });
+  }
+
   return (
     <RootDocument>
       <div className="min-h-screen flex flex-col md:flex-row">
@@ -54,13 +94,46 @@ function RootLayout() {
             </nav>
           </div>
 
-          <div className="mt-8 border-t border-[var(--parvis-border)] pt-4 space-y-2 text-xs text-[var(--parvis-ink-subtle)]">
-            <Link
-              to="/login"
-              className="block font-medium text-[var(--parvis-accent)] hover:underline"
-            >
-              Sign in (Magic Link / Password)
-            </Link>
+          <div className="mt-8 border-t border-[var(--parvis-border)] pt-4 space-y-3 text-xs text-[var(--parvis-ink-subtle)]">
+            {session.user !== null ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate font-semibold text-[var(--parvis-ink)]">
+                    {session.user.name}
+                  </p>
+                  <ParvisBadge tone={session.authBypassed ? "violet" : "green"}>
+                    {session.user.role.replace("_", " ")}
+                  </ParvisBadge>
+                </div>
+                <p className="truncate text-[var(--parvis-ink-muted)]">{session.user.email}</p>
+                {!session.authBypassed && (
+                  <ParvisButton
+                    variant="secondary"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => {
+                      void handleSignOut();
+                    }}
+                  >
+                    Sign Out
+                  </ParvisButton>
+                )}
+              </div>
+            ) : !session.hasAnyUsers ? (
+              <Link
+                to="/setup"
+                className="block font-medium text-[var(--parvis-accent)] hover:underline"
+              >
+                Complete First-Run Setup →
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                className="block font-medium text-[var(--parvis-accent)] hover:underline"
+              >
+                Sign in (Magic Link / Password)
+              </Link>
+            )}
             <p>Open-source parish CMS · D1 &amp; Turso ready</p>
           </div>
         </aside>

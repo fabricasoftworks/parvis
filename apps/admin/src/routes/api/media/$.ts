@@ -20,6 +20,7 @@ export const Route = createFileRoute("/api/media/$")({
             const storage = yield* Media.MediaStorage;
             return yield* storage.get(key);
           }),
+          { request, actor: { type: "public" } },
         );
 
         if (Option.isNone(maybeObj)) {

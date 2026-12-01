@@ -1,5 +1,6 @@
 import * as Bulletin from "@parvis/core/bulletin";
 import { createFileRoute } from "@tanstack/react-router";
+import * as Effect from "effect/Effect";
 import { runAdminEffect } from "../../../lib/parish-server.ts";
 
 const MAX_BULLETIN_BYTES = 25 * 1024 * 1024; // 25 MB
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/api/bulletins/upload")({
         const contentType = file.type !== "" ? file.type : "application/pdf";
         const bytes = new Uint8Array(await file.arrayBuffer());
 
-        const { data: bulletin } = await runAdminEffect(
+        const { data: result } = await runAdminEffect(
           Bulletin.uploadBulletin({
             title: title.trim(),
             publishedForDate,
@@ -45,10 +46,23 @@ export const Route = createFileRoute("/api/bulletins/upload")({
             contentType,
             bytes,
             mediaBaseUrl: "/api/media",
-          }),
+          }).pipe(
+            Effect.map((bulletin) => ({ ok: true as const, bulletin })),
+            Effect.catchTags({
+              "@parvis/core/UnauthorizedError": (err) =>
+                Effect.succeed({ ok: false as const, status: 401 as const, error: err.message }),
+              "@parvis/core/ForbiddenError": (err) =>
+                Effect.succeed({ ok: false as const, status: 403 as const, error: err.reason }),
+            }),
+          ),
+          { request },
         );
 
-        return Response.json({ bulletin }, { status: 201 });
+        if (!result.ok) {
+          return Response.json({ error: result.error }, { status: result.status });
+        }
+
+        return Response.json({ bulletin: result.bulletin }, { status: 201 });
       },
     },
   },
