@@ -159,6 +159,20 @@ function getActiveRequest(explicit?: Request): Request | undefined {
   }
 }
 
+async function resolveLocalDevPaths(): Promise<{
+  readonly dbUrl: string;
+  readonly mediaDir: string;
+}> {
+  const path = await import("node:path");
+  const repoRoot = path.resolve(import.meta.dirname, "../../../..");
+  const defaultDbPath = path.join(repoRoot, ".parvis-dev.db");
+  const defaultMediaDir = path.join(repoRoot, ".parvis-dev-media");
+  return {
+    dbUrl: process.env["PARVIS_LOCAL_DB_URL"] ?? `file:${defaultDbPath}`,
+    mediaDir: process.env["PARVIS_LOCAL_MEDIA_DIR"] ?? defaultMediaDir,
+  };
+}
+
 async function runWithExplicitActor<A, E>(
   effect: Effect.Effect<A, E, AdminRuntimeServices>,
   actor: ActorInfo,
@@ -176,12 +190,14 @@ async function runWithExplicitActor<A, E>(
     return { data, source: "d1" };
   }
 
+  const { dbUrl: localDbUrl, mediaDir } = await resolveLocalDevPaths();
+
   const tursoUrl = process.env["TURSO_DATABASE_URL"];
   if (tursoUrl !== undefined && tursoUrl !== "") {
     const storageLayer =
       cfEnv.MEDIA !== undefined
         ? Media.MediaStorage.layerR2(cfEnv.MEDIA)
-        : createLocalFsMediaLayer(".parvis-dev-media");
+        : createLocalFsMediaLayer(mediaDir);
     const runtimeLayer = Layer.mergeAll(
       ParvisDb.layerTurso({ url: tursoUrl, authToken: process.env["TURSO_AUTH_TOKEN"] }),
       storageLayer,
@@ -191,11 +207,10 @@ async function runWithExplicitActor<A, E>(
     return { data, source: "turso" };
   }
 
-  const localDbUrl = process.env["PARVIS_LOCAL_DB_URL"] ?? "file:./.parvis-dev.db";
   await ensureLocalSqliteBootstrapped(localDbUrl);
   const runtimeLayer = Layer.mergeAll(
     ParvisDb.layerLocal(localDbUrl),
-    createLocalFsMediaLayer(".parvis-dev-media"),
+    createLocalFsMediaLayer(mediaDir),
     actorLayer,
   );
   const data = await Effect.runPromise(effect.pipe(Effect.provide(runtimeLayer)));
@@ -223,7 +238,7 @@ export async function resolveAdminDb(request: Request): Promise<ParvisDatabase> 
     });
   }
 
-  const localDbUrl = process.env["PARVIS_LOCAL_DB_URL"] ?? "file:./.parvis-dev.db";
+  const { dbUrl: localDbUrl } = await resolveLocalDevPaths();
   await ensureLocalSqliteBootstrapped(localDbUrl);
   const { db } = createLocalDb(localDbUrl);
   return db;

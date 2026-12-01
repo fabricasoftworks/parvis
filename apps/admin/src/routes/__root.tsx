@@ -49,6 +49,7 @@ const navItems = [
   { to: "/schedules", label: "Mass & Confession" },
   { to: "/bulletins", label: "Bulletins" },
   { to: "/announcements", label: "Announcements" },
+  { to: "/pages", label: "Pages" },
   { to: "/groups", label: "Groups & Ministries" },
   { to: "/settings", label: "Parish & Churches" },
 ] as const;

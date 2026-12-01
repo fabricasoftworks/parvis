@@ -14,6 +14,7 @@ import { Route as AnnouncementsRouteImport } from './routes/announcements'
 import { Route as BulletinsRouteImport } from './routes/bulletins'
 import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PagesRouteImport } from './routes/pages'
 import { Route as SchedulesRouteImport } from './routes/schedules'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SetupRouteImport } from './routes/setup'
@@ -45,6 +46,11 @@ const GroupsRoute = GroupsRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PagesRoute = PagesRouteImport.update({
+  id: '/pages',
+  path: '/pages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SchedulesRoute = SchedulesRouteImport.update({
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/bulletins': typeof BulletinsRoute
   '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
+  '/pages': typeof PagesRoute
   '/schedules': typeof SchedulesRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
@@ -103,6 +110,7 @@ export interface FileRoutesByTo {
   '/bulletins': typeof BulletinsRoute
   '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
+  '/pages': typeof PagesRoute
   '/schedules': typeof SchedulesRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
@@ -118,6 +126,7 @@ export interface FileRoutesById {
   '/bulletins': typeof BulletinsRoute
   '/groups': typeof GroupsRoute
   '/login': typeof LoginRoute
+  '/pages': typeof PagesRoute
   '/schedules': typeof SchedulesRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/bulletins'
     | '/groups'
     | '/login'
+    | '/pages'
     | '/schedules'
     | '/settings'
     | '/setup'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/bulletins'
     | '/groups'
     | '/login'
+    | '/pages'
     | '/schedules'
     | '/settings'
     | '/setup'
@@ -162,6 +173,7 @@ export interface FileRouteTypes {
     | '/bulletins'
     | '/groups'
     | '/login'
+    | '/pages'
     | '/schedules'
     | '/settings'
     | '/setup'
@@ -177,6 +189,7 @@ export interface RootRouteChildren {
   BulletinsRoute: typeof BulletinsRoute
   GroupsRoute: typeof GroupsRoute
   LoginRoute: typeof LoginRoute
+  PagesRoute: typeof PagesRoute
   SchedulesRoute: typeof SchedulesRoute
   SettingsRoute: typeof SettingsRoute
   SetupRoute: typeof SetupRoute
@@ -221,6 +234,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pages': {
+      id: '/pages'
+      path: '/pages'
+      fullPath: '/pages'
+      preLoaderRoute: typeof PagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/schedules': {
@@ -281,6 +301,7 @@ const rootRouteChildren: RootRouteChildren = {
   BulletinsRoute: BulletinsRoute,
   GroupsRoute: GroupsRoute,
   LoginRoute: LoginRoute,
+  PagesRoute: PagesRoute,
   SchedulesRoute: SchedulesRoute,
   SettingsRoute: SettingsRoute,
   SetupRoute: SetupRoute,
