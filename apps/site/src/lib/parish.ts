@@ -1,6 +1,7 @@
 import { ParvisDb } from "@parvis/core/drizzle";
 import * as Parish from "@parvis/core/parish";
-import { formatIsoDate, getLiturgicalDayInfo, type LiturgicalDayInfo } from "@parvis/core/schedule";
+import { formatIsoDate, getLiturgicalDayInfo } from "@parvis/core/schedule";
+import type { LiturgicalDayInfo } from "@parvis/core/schedule";
 import { getDemoParishSnapshot } from "@parvis/core/seed";
 import * as Effect from "effect/Effect";
 
@@ -11,12 +12,13 @@ export interface LoadedParishContext {
   readonly source: "d1" | "demo";
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 function isD1Database(value: unknown): value is D1Database {
-  return isRecord(value) && typeof value["prepare"] === "function";
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "prepare" in value &&
+    typeof value.prepare === "function"
+  );
 }
 
 /**
@@ -34,13 +36,21 @@ export async function loadParishContext(_request: Request): Promise<LoadedParish
   try {
     const cfSpecifier = "cloudflare:workers";
     const mod: unknown = await import(/* @vite-ignore */ cfSpecifier);
-    if (isRecord(mod) && isRecord(mod["env"]) && isD1Database(mod["env"]["DB"])) {
+    if (
+      typeof mod === "object" &&
+      mod !== null &&
+      "env" in mod &&
+      typeof mod.env === "object" &&
+      mod.env !== null &&
+      "DB" in mod.env &&
+      isD1Database(mod.env.DB)
+    ) {
       const snapshot = await Effect.runPromise(
         Parish.getSnapshot.pipe(
           Effect.catchTag("@parvis/core/ParishNotFoundError", () =>
             Effect.succeed(getDemoParishSnapshot()),
           ),
-          Effect.provide(ParvisDb.layerD1(mod["env"]["DB"])),
+          Effect.provide(ParvisDb.layerD1(mod.env.DB)),
         ),
       );
       return { snapshot, todayIso, liturgy, source: "d1" };

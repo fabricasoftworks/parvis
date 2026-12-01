@@ -15,7 +15,7 @@ export type ActorInfo =
   | {
       readonly type: "group_leader";
       readonly userId: string;
-      readonly groupIds: readonly string[];
+      readonly groupIds: ReadonlyArray<string>;
     };
 
 export class Actor extends Context.Service<Actor, ActorInfo>()("@parvis/core/actor") {

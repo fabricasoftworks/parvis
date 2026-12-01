@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { TenantResolver } from "@parvis/core/tenant";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -16,8 +15,7 @@ import {
 } from "./provisioner/index.ts";
 import * as PlatformTenant from "./tenant/index.ts";
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const migrationsDir = path.resolve(currentDir, "../migrations");
+const migrationsDir = path.resolve(import.meta.dirname, "../migrations");
 
 const applyPlatformMigrations = Effect.gen(function* () {
   const { rawClient } = yield* PlatformDb;

@@ -15,6 +15,8 @@ import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SchedulesRouteImport } from './routes/schedules'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiBulletinsUploadRouteImport } from './routes/api/bulletins/upload'
+import { Route as ApiMediaSplatRouteImport } from './routes/api/media/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +48,16 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBulletinsUploadRoute = ApiBulletinsUploadRouteImport.update({
+  id: '/api/bulletins/upload',
+  path: '/api/bulletins/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
+  id: '/api/media/$',
+  path: '/api/media/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +66,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/schedules': typeof SchedulesRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/bulletins/upload': typeof ApiBulletinsUploadRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +76,8 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/schedules': typeof SchedulesRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/bulletins/upload': typeof ApiBulletinsUploadRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,13 +87,30 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/schedules': typeof SchedulesRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/bulletins/upload': typeof ApiBulletinsUploadRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/bulletins' | '/groups' | '/login' | '/schedules' | '/api/auth/$'
+    | '/'
+    | '/bulletins'
+    | '/groups'
+    | '/login'
+    | '/schedules'
+    | '/api/auth/$'
+    | '/api/bulletins/upload'
+    | '/api/media/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/bulletins' | '/groups' | '/login' | '/schedules' | '/api/auth/$'
+  to:
+    | '/'
+    | '/bulletins'
+    | '/groups'
+    | '/login'
+    | '/schedules'
+    | '/api/auth/$'
+    | '/api/bulletins/upload'
+    | '/api/media/$'
   id:
     | '__root__'
     | '/'
@@ -86,6 +119,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/schedules'
     | '/api/auth/$'
+    | '/api/bulletins/upload'
+    | '/api/media/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,6 +130,8 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   SchedulesRoute: typeof SchedulesRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiBulletinsUploadRoute: typeof ApiBulletinsUploadRoute
+  ApiMediaSplatRoute: typeof ApiMediaSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -141,6 +178,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/bulletins/upload': {
+      id: '/api/bulletins/upload'
+      path: '/api/bulletins/upload'
+      fullPath: '/api/bulletins/upload'
+      preLoaderRoute: typeof ApiBulletinsUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/media/$': {
+      id: '/api/media/$'
+      path: '/api/media/$'
+      fullPath: '/api/media/$'
+      preLoaderRoute: typeof ApiMediaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -151,6 +202,8 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   SchedulesRoute: SchedulesRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiBulletinsUploadRoute: ApiBulletinsUploadRoute,
+  ApiMediaSplatRoute: ApiMediaSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

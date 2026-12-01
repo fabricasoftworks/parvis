@@ -16,7 +16,7 @@ export interface CreateParvisAuthOptions {
   readonly db: ParvisDatabase;
   readonly baseURL: string;
   readonly secret: string;
-  readonly trustedOrigins?: string[] | undefined;
+  readonly trustedOrigins?: Array<string> | undefined;
   readonly sendMagicLink?: ((payload: MagicLinkPayload) => Promise<void>) | undefined;
 }
 
@@ -25,11 +25,12 @@ export interface CreateParvisAuthOptions {
  * Supports passwordless email magic links plus optional email/password sign-in.
  */
 export function createParvisAuth(options: CreateParvisAuthOptions) {
+  const trustedOrigins = options.trustedOrigins;
   return betterAuth({
     appName: "Parvis CMS",
     baseURL: options.baseURL,
     secret: options.secret,
-    ...(options.trustedOrigins !== undefined ? { trustedOrigins: options.trustedOrigins } : {}),
+    ...(trustedOrigins !== undefined ? { trustedOrigins } : undefined),
     database: drizzleAdapter(options.db, {
       provider: "sqlite",
       schema: {

@@ -1,5 +1,6 @@
 import { integer, text } from "drizzle-orm/sqlite-core";
-import { createID, type IDTable } from "./id.ts";
+import { createID } from "./id.ts";
+import type { IDTable } from "./id.ts";
 
 /**
  * Prefixed ID column helper for SQLite (`xxx_<26 chars>` = 30 chars).

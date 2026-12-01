@@ -2,21 +2,15 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 import { PlatformDb, runPlatformDb } from "../drizzle/client.ts";
 import { PlatformTenantNotFoundError } from "../errors.ts";
-import {
-  migrationRuns,
-  tenantDomains,
-  tenants,
-  type MigrationRun,
-  type Tenant,
-  type TenantDomain,
-} from "./tenant.sql.ts";
+import { migrationRuns, tenantDomains, tenants } from "./tenant.sql.ts";
+import type { MigrationRun, Tenant, TenantDomain } from "./tenant.sql.ts";
 
 export * from "./tenant.sql.ts";
 
 export interface PlatformOverview {
-  readonly tenants: readonly Tenant[];
-  readonly domains: readonly TenantDomain[];
-  readonly recentMigrations: readonly MigrationRun[];
+  readonly tenants: ReadonlyArray<Tenant>;
+  readonly domains: ReadonlyArray<TenantDomain>;
+  readonly recentMigrations: ReadonlyArray<MigrationRun>;
 }
 
 export const listTenants = Effect.gen(function* () {

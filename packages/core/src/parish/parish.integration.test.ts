@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import { describe, expect, it } from "vitest";
 import { Actor } from "../actor.ts";
 import * as Bulletin from "../bulletin/index.ts";
@@ -15,8 +15,7 @@ import * as Schedule from "../schedule/index.ts";
 import { DEMO_IDS, seedDemoParish } from "../seed.ts";
 import * as Parish from "./index.ts";
 
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const migrationsDir = path.resolve(currentDir, "../../migrations");
+const migrationsDir = path.resolve(import.meta.dirname, "../../migrations");
 
 const applyMigrations = Effect.gen(function* () {
   const { rawClient } = yield* ParvisDb;
@@ -71,10 +70,34 @@ describe("vertical domain integration (migrations, soft deletes, Actor auth, tom
       yield* Schedule.softDeleteRule(createdRule.id);
       const activeRulesAfterDelete = yield* Schedule.listActiveRules;
 
-      // Soft-delete a bulletin -> verifies it disappears from public reads AND sweeps its R2 tombstone
+      // Upload a real bulletin PDF through MediaStorage + verify retrieval
+      const pdfBytes = new TextEncoder().encode("%PDF-1.4\n% Parvis Test Bulletin\n");
+      const uploadedBulletin = yield* Bulletin.uploadBulletin({
+        title: "Second Sunday of Advent",
+        publishedForDate: "2026-12-06",
+        summary: "Uploaded via MediaStorage integration test.",
+        filename: "Advent 2 Bulletin.pdf",
+        contentType: "application/pdf",
+        bytes: pdfBytes,
+      });
+      const storage = yield* Media.MediaStorage;
+      const storedPdf = yield* storage.get(uploadedBulletin.fileKey);
+
+      // Soft-delete an original bulletin -> verifies it disappears from public reads AND sweeps its R2 tombstone
       yield* Bulletin.softDelete(DEMO_IDS.bulNov15);
       const remainingBulletins = yield* Bulletin.listPublished();
       const sweptCount = yield* Media.sweepPendingTombstones;
+
+      // Create & soft-delete a Holy Day override
+      const override = yield* Schedule.createOverride({
+        date: "2026-12-24",
+        type: "mass",
+        action: "add",
+        title: "Christmas Eve Vigil Mass",
+        startTime: "16:00",
+        reason: "Nativity of the Lord",
+      });
+      yield* Schedule.softDeleteOverride(override.id);
 
       return {
         migrationCount,
@@ -82,6 +105,8 @@ describe("vertical domain integration (migrations, soft deletes, Actor auth, tom
         youth,
         createdRule,
         activeRulesAfterDelete,
+        uploadedBulletin,
+        storedPdf,
         remainingBulletins,
         sweptCount,
       };
@@ -101,7 +126,9 @@ describe("vertical domain integration (migrations, soft deletes, Actor auth, tom
     expect(result.youth.name).toBe("High School Youth Ministry");
     expect(result.createdRule.id.startsWith("scr_")).toBe(true);
     expect(result.activeRulesAfterDelete.some((r) => r.id === result.createdRule.id)).toBe(false);
-    expect(result.remainingBulletins.length).toBe(2);
+    expect(result.uploadedBulletin.mediaId?.startsWith("med_")).toBe(true);
+    expect(Option.isSome(result.storedPdf)).toBe(true);
+    expect(result.remainingBulletins.length).toBe(3);
     expect(result.sweptCount).toBe(1);
   });
 

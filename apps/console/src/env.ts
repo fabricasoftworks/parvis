@@ -1,16 +1,22 @@
 import type { ConsoleEnv } from "../../../infra/console.ts";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 function isD1Database(value: unknown): value is D1Database {
-  return isRecord(value) && typeof value["prepare"] === "function";
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "prepare" in value &&
+    typeof value.prepare === "function"
+  );
 }
 
 function isKVNamespace(value: unknown): value is KVNamespace {
   return (
-    isRecord(value) && typeof value["get"] === "function" && typeof value["put"] === "function"
+    typeof value === "object" &&
+    value !== null &&
+    "get" in value &&
+    typeof value.get === "function" &&
+    "put" in value &&
+    typeof value.put === "function"
   );
 }
 
@@ -23,18 +29,21 @@ export async function getConsoleCloudflareEnv(): Promise<RuntimeConsoleEnv> {
   try {
     const cfSpecifier = "cloudflare:workers";
     const mod: unknown = await import(/* @vite-ignore */ cfSpecifier);
-    if (!isRecord(mod) || !isRecord(mod["env"])) {
+    if (typeof mod !== "object" || mod === null || !("env" in mod)) {
       return {};
     }
-    const rawEnv = mod["env"];
-    const result: { CONSOLE_DB?: D1Database; TENANT_ROUTES?: KVNamespace } = {};
-    if (isD1Database(rawEnv["CONSOLE_DB"])) {
-      result.CONSOLE_DB = rawEnv["CONSOLE_DB"];
+    const rawEnv = mod.env;
+    if (typeof rawEnv !== "object" || rawEnv === null) {
+      return {};
     }
-    if (isKVNamespace(rawEnv["TENANT_ROUTES"])) {
-      result.TENANT_ROUTES = rawEnv["TENANT_ROUTES"];
-    }
-    return result;
+    return {
+      CONSOLE_DB:
+        "CONSOLE_DB" in rawEnv && isD1Database(rawEnv.CONSOLE_DB) ? rawEnv.CONSOLE_DB : undefined,
+      TENANT_ROUTES:
+        "TENANT_ROUTES" in rawEnv && isKVNamespace(rawEnv.TENANT_ROUTES)
+          ? rawEnv.TENANT_ROUTES
+          : undefined,
+    };
   } catch {
     return {};
   }

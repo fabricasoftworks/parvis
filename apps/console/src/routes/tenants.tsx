@@ -31,7 +31,9 @@ function ConsoleTenantsPage() {
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (q === "") return tenants;
+    if (q === "") {
+      return tenants;
+    }
     return tenants.filter(
       (t) =>
         t.name.toLowerCase().includes(q) ||
@@ -86,7 +88,7 @@ function ConsoleTenantsPage() {
   );
 }
 
-function TenantList({ rows }: { readonly rows: readonly Tenant[] }) {
+function TenantList({ rows }: { readonly rows: ReadonlyArray<Tenant> }) {
   return (
     <div className="space-y-3">
       {rows.map((tenant) => (

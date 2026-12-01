@@ -16,7 +16,7 @@ type IDKind = "nanoid" | "ulid";
 interface IDEntry {
   readonly prefix: string;
   readonly kind: IDKind;
-  readonly legacyPrefixes?: readonly string[] | undefined;
+  readonly legacyPrefixes?: ReadonlyArray<string> | undefined;
 }
 
 /**

@@ -21,8 +21,9 @@ export const searchFieldPrimitive = definePrimitive({
       }),
       on: {
         input: (event, { api }) => {
-          if (event.target instanceof HTMLInputElement) {
-            api.set(event.target.value);
+          const target = event.target;
+          if (target !== null && "value" in target && typeof target.value === "string") {
+            api.set(target.value);
           }
         },
       },

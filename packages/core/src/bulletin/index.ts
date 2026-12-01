@@ -5,8 +5,10 @@ import { requireParishEditor } from "../actor.ts";
 import { ParvisDb, runDb, runDbExec } from "../drizzle/client.ts";
 import { createID, IDSchema } from "../drizzle/id.ts";
 import { EntityNotFoundError } from "../errors.ts";
+import * as Media from "../media/index.ts";
 import { mediaTombstones } from "../media/media.sql.ts";
-import { bulletins, type Bulletin } from "./bulletin.sql.ts";
+import { bulletins } from "./bulletin.sql.ts";
+import type { Bulletin } from "./bulletin.sql.ts";
 
 export * from "./bulletin.sql.ts";
 
@@ -21,6 +23,24 @@ export const CreateBulletinInput = Schema.Struct({
   isPublished: Schema.optional(Schema.Boolean),
 });
 export type CreateBulletinInput = typeof CreateBulletinInput.Type;
+
+export interface UploadBulletinInput {
+  readonly title: string;
+  readonly publishedForDate: string;
+  readonly summary?: string | null | undefined;
+  readonly filename: string;
+  readonly contentType: string;
+  readonly bytes: Uint8Array;
+  readonly mediaBaseUrl?: string | undefined;
+}
+
+function sanitizeFilename(filename: string): string {
+  const base = filename
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9.-]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "");
+  return base === "" ? "bulletin.pdf" : base;
+}
 
 export const listPublished = Effect.fn("bulletin.listPublished")(function* (limit: number = 12) {
   const { db } = yield* ParvisDb;
@@ -53,6 +73,50 @@ export const create = Effect.fn("bulletin.create")(function* (input: CreateBulle
     isPublished: input.isPublished ?? true,
   };
   yield* runDbExec("bulletin.create", () => db.insert(bulletins).values(row));
+  return row;
+});
+
+/**
+ * End-to-end bulletin PDF upload: writes PDF bytes to R2 (or local storage),
+ * records the `media_objects` row, and publishes the linked `bulletins` record.
+ */
+export const uploadBulletin = Effect.fn("bulletin.uploadBulletin")(function* (
+  input: UploadBulletinInput,
+) {
+  yield* requireParishEditor("bulletin.uploadBulletin");
+  const safeName = sanitizeFilename(input.filename);
+  const bulletinId = createID("bulletin");
+  const objectKey = `bulletins/${input.publishedForDate}-${bulletinId.slice(-8).toLowerCase()}-${safeName}`;
+  const mediaBase = (input.mediaBaseUrl ?? "/api/media").replace(/\/+$/, "");
+  const publicUrl = `${mediaBase}/${objectKey}`;
+
+  const media = yield* Media.uploadObject({
+    objectKey,
+    publicUrl,
+    filename: input.filename,
+    contentType: input.contentType,
+    bytes: input.bytes,
+    altText: input.title,
+  });
+
+  const { db } = yield* ParvisDb;
+  const now = new Date();
+  const row: Bulletin = {
+    id: bulletinId,
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+    title: input.title,
+    publishedForDate: input.publishedForDate,
+    mediaId: media.id,
+    fileKey: media.objectKey,
+    fileUrl: media.publicUrl,
+    fileSizeBytes: media.sizeBytes,
+    summary: input.summary ?? null,
+    isPublished: true,
+  };
+
+  yield* runDbExec("bulletin.uploadInsert", () => db.insert(bulletins).values(row));
   return row;
 });
 

@@ -5,7 +5,8 @@ import { requireGroupAccess, requireParishEditor } from "../actor.ts";
 import { ParvisDb, runDb, runDbExec } from "../drizzle/client.ts";
 import { createID } from "../drizzle/id.ts";
 import { EntityNotFoundError, GroupNotFoundError } from "../errors.ts";
-import { groupCategoryValues, groups, type Group } from "./group.sql.ts";
+import { groupCategoryValues, groups } from "./group.sql.ts";
+import type { Group } from "./group.sql.ts";
 
 export * from "./group.sql.ts";
 

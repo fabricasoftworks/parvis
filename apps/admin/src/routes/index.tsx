@@ -21,11 +21,18 @@ function AdminOverviewPage() {
     snapshot.scheduleOverrides,
   );
 
+  const sourceLabel =
+    source === "d1"
+      ? "Cloudflare D1"
+      : source === "turso"
+        ? "Turso (libSQL)"
+        : "Local SQLite (.parvis-dev.db)";
+
   return (
     <div className="space-y-8">
       <ParvisSectionHeader
         title={snapshot.profile.name}
-        description={`${snapshot.profile.diocese ?? "Catholic Parish"} · Data source: ${source === "d1" ? "Cloudflare D1" : "Demo Seed"}`}
+        description={`${snapshot.profile.diocese ?? "Catholic Parish"} · Data source: ${sourceLabel}`}
         action={
           <div className="flex items-center gap-2">
             <ParvisBadge tone={liturgy.color}>

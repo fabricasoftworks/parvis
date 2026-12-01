@@ -10,28 +10,21 @@ import { createID } from "../drizzle/id.ts";
 import { EntityNotFoundError, ParishNotFoundError } from "../errors.ts";
 import * as Group from "../group/index.ts";
 import * as Schedule from "../schedule/index.ts";
-import {
-  churches,
-  clergyStaff,
-  ParishAddressSchema,
-  parishProfile,
-  type Church,
-  type ClergyStaffMember,
-  type ParishProfile,
-} from "./parish.sql.ts";
+import { churches, clergyStaff, ParishAddressSchema, parishProfile } from "./parish.sql.ts";
+import type { Church, ClergyStaffMember, ParishProfile } from "./parish.sql.ts";
 
 export * from "./parish.sql.ts";
 
 export interface ParishSnapshot {
   readonly profile: ParishProfile;
-  readonly churches: readonly Church[];
-  readonly scheduleRules: readonly Schedule.ScheduleRule[];
-  readonly scheduleOverrides: readonly Schedule.ScheduleOverride[];
-  readonly bulletins: readonly Bulletin.Bulletin[];
-  readonly announcements: readonly Content.Announcement[];
-  readonly groups: readonly Group.Group[];
-  readonly clergyStaff: readonly ClergyStaffMember[];
-  readonly pages: readonly Content.Page[];
+  readonly churches: ReadonlyArray<Church>;
+  readonly scheduleRules: ReadonlyArray<Schedule.ScheduleRule>;
+  readonly scheduleOverrides: ReadonlyArray<Schedule.ScheduleOverride>;
+  readonly bulletins: ReadonlyArray<Bulletin.Bulletin>;
+  readonly announcements: ReadonlyArray<Content.Announcement>;
+  readonly groups: ReadonlyArray<Group.Group>;
+  readonly clergyStaff: ReadonlyArray<ClergyStaffMember>;
+  readonly pages: ReadonlyArray<Content.Page>;
 }
 
 export const CreateChurchInput = Schema.Struct({

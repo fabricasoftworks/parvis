@@ -1,5 +1,6 @@
 import { integer, text } from "drizzle-orm/sqlite-core";
-import { createPlatformID, type PlatformIDTable } from "./id.ts";
+import { createPlatformID } from "./id.ts";
+import type { PlatformIDTable } from "./id.ts";
 
 export const prefixedID = (name: string) => text(name);
 

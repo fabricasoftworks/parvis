@@ -1,7 +1,10 @@
-import { createClient as createLibsqlClient, type Client } from "@libsql/client";
+import { createClient as createLibsqlClient } from "@libsql/client";
+import type { Client, ResultSet } from "@libsql/client";
 import { createClient as createWebLibsqlClient } from "@libsql/client/web";
-import { drizzle as drizzleD1, type DrizzleD1Database } from "drizzle-orm/d1";
-import { drizzle as drizzleLibsql, type LibSQLDatabase } from "drizzle-orm/libsql";
+import { drizzle as drizzleD1 } from "drizzle-orm/d1";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
+import { drizzle as drizzleLibsql } from "drizzle-orm/libsql";
+import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -35,11 +38,13 @@ export function createTursoDb(config: TursoConnectionConfig): ParvisLibsqlDataba
   return drizzleLibsql(client, { schema });
 }
 
-export function createLocalDb(url = "file:./.parvis-dev.db"): {
+export interface LocalDbHandle {
   readonly client: Client;
   readonly db: ParvisLibsqlDatabase;
   readonly close: () => void;
-} {
+}
+
+export function createLocalDb(url = "file:./.parvis-dev.db"): LocalDbHandle {
   const client = createLibsqlClient({ url });
   return {
     client,
@@ -63,13 +68,15 @@ export const runDb = <A>(
     catch: (cause) => new DatabaseError({ operation, cause }),
   });
 
+export type SqliteExecResult = PromiseLike<D1Result> | PromiseLike<ResultSet>;
+
 /**
  * Execute a Drizzle write statement (INSERT/UPDATE/DELETE) ignoring driver-specific
  * metadata differences (`D1Result` vs libSQL `ResultSet`).
  */
 export const runDbExec = (
   operation: string,
-  thunk: () => PromiseLike<unknown>,
+  thunk: () => SqliteExecResult,
 ): Effect.Effect<void, DatabaseError> =>
   Effect.tryPromise({
     try: async () => {

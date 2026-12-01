@@ -10,9 +10,8 @@ import {
   scheduleOverrides,
   scheduleRules,
   scheduleTypeValues,
-  type ScheduleOverride,
-  type ScheduleRule,
 } from "./schedule.sql.ts";
+import type { ScheduleOverride, ScheduleRule } from "./schedule.sql.ts";
 
 export * from "./liturgy.ts";
 export * from "./resolve.ts";
@@ -147,4 +146,29 @@ export const createOverride = Effect.fn("schedule.createOverride")(function* (
   };
   yield* runDbExec("schedule.createOverride", () => db.insert(scheduleOverrides).values(row));
   return row;
+});
+
+export const softDeleteOverride = Effect.fn("schedule.softDeleteOverride")(function* (
+  overrideId: string,
+) {
+  yield* requireParishEditor("schedule.softDeleteOverride");
+  const { db } = yield* ParvisDb;
+  const existing = yield* runDb("schedule.findOverride", () =>
+    db
+      .select()
+      .from(scheduleOverrides)
+      .where(and(eq(scheduleOverrides.id, overrideId), isNull(scheduleOverrides.deletedAt)))
+      .limit(1),
+  );
+  if (existing[0] === undefined) {
+    return yield* new EntityNotFoundError({ entity: "scheduleOverride", id: overrideId });
+  }
+  const now = new Date();
+  yield* runDbExec("schedule.softDeleteOverride", () =>
+    db
+      .update(scheduleOverrides)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(eq(scheduleOverrides.id, overrideId)),
+  );
+  return overrideId;
 });

@@ -1,3 +1,4 @@
+import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { strict as effectStrict } from "@effect/tsgo/oxlint-presets";
 import { defineConfig } from "vite-plus";
 
@@ -18,8 +19,10 @@ export default defineConfig({
     ],
   },
   lint: {
-    extends: [effectStrict],
+    extends: [cloudflare, effectStrict],
+    env: cloudflare.env,
     ignorePatterns: [
+      ...cloudflare.ignorePatterns,
       "**/dist/**",
       "**/.astro/**",
       "**/.alchemy/**",
@@ -50,28 +53,18 @@ export default defineConfig({
       typeCheck: true,
     },
     rules: {
-      // Soundness & strict TypeScript discipline
-      "typescript/no-explicit-any": "error",
-      "typescript/no-non-null-assertion": "error",
-      "typescript/no-unnecessary-type-assertion": "error",
+      // Effect-TS (`import * as Effect from "effect/Effect"`) and vertical domain modules
+      // (`import * as Schedule from "@parvis/core/schedule"`) intentionally use namespace imports.
+      "import/no-namespace": "off",
+
+      // Extra TypeScript & Effect-TS strictness layered on top of @cloudflare/oxlint-config + effectStrict
       "typescript/prefer-ts-expect-error": "error",
       "typescript/prefer-nullish-coalescing": ["error", { ignorePrimitives: { boolean: true } }],
       "typescript/switch-exhaustiveness-check": [
         "error",
         { allowDefaultCaseForExhaustiveSwitch: false, requireDefaultForNonUnion: true },
       ],
-      "typescript/no-floating-promises": "error",
-      "typescript/no-misused-promises": "error",
       "typescript/no-unnecessary-condition": "error",
-      "typescript/consistent-type-imports": [
-        "error",
-        { prefer: "type-imports", fixStyle: "inline-type-imports" },
-      ],
-      "typescript/no-unsafe-argument": "error",
-      "typescript/no-unsafe-assignment": "error",
-      "typescript/no-unsafe-call": "error",
-      "typescript/no-unsafe-member-access": "error",
-      "typescript/no-unsafe-return": "error",
       "typescript/restrict-template-expressions": "error",
       "typescript/require-await": "error",
       "typescript/return-await": ["error", "in-try-catch"],
@@ -81,7 +74,6 @@ export default defineConfig({
       "effecttsgo/deterministic-keys": "error",
 
       // Clean code hygiene
-      eqeqeq: ["error", "always"],
       "no-console": ["error", { allow: ["info", "warn", "error"] }],
       "no-var": "error",
       "prefer-const": "error",
@@ -91,6 +83,13 @@ export default defineConfig({
         files: ["**/*.test.ts", "**/*.test.tsx"],
         rules: {
           "no-console": "off",
+        },
+      },
+      {
+        // HTML5 <meta charSet="utf-8"> requires the hyphenated IANA charset name
+        files: ["apps/*/src/routes/__root.tsx"],
+        rules: {
+          "unicorn/text-encoding-identifier-case": "off",
         },
       },
       {

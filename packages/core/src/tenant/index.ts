@@ -2,12 +2,8 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import {
-  createD1Db,
-  createTursoDb,
-  type ParvisDatabase,
-  type TursoConnectionConfig,
-} from "../drizzle/client.ts";
+import { createD1Db, createTursoDb } from "../drizzle/client.ts";
+import type { ParvisDatabase, TursoConnectionConfig } from "../drizzle/client.ts";
 import { TenantNotFoundError } from "../errors.ts";
 
 export interface TenantContext {

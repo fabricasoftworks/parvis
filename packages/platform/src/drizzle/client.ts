@@ -1,7 +1,10 @@
-import { createClient as createLibsqlClient, type Client } from "@libsql/client";
+import { createClient as createLibsqlClient } from "@libsql/client";
+import type { Client, ResultSet } from "@libsql/client";
 import { createClient as createWebLibsqlClient } from "@libsql/client/web";
-import { drizzle as drizzleD1, type DrizzleD1Database } from "drizzle-orm/d1";
-import { drizzle as drizzleLibsql, type LibSQLDatabase } from "drizzle-orm/libsql";
+import { drizzle as drizzleD1 } from "drizzle-orm/d1";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
+import { drizzle as drizzleLibsql } from "drizzle-orm/libsql";
+import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -38,9 +41,11 @@ export const runPlatformDb = <A>(
     catch: (cause) => new PlatformDbError({ operation, cause }),
   });
 
+export type PlatformSqliteExecResult = PromiseLike<D1Result> | PromiseLike<ResultSet>;
+
 export const runPlatformDbExec = (
   operation: string,
-  thunk: () => PromiseLike<unknown>,
+  thunk: () => PlatformSqliteExecResult,
 ): Effect.Effect<void, PlatformDbError> =>
   Effect.tryPromise({
     try: async () => {

@@ -15,12 +15,13 @@ dist/
 .wrangler/
 .vite-hooks/_/
 
-# Local SQLite databases
+# Local SQLite databases & dev media uploads
 *.db
 *.db-shm
 *.db-wal
 *.sqlite
 *.sqlite3
+.parvis-dev-media/
 
 # Environment files
 .env

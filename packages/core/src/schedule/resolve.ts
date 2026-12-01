@@ -54,10 +54,10 @@ function capitalize(str: string): string {
  */
 export function resolveEffectiveSchedule(
   isoDate: string,
-  rules: readonly ScheduleRule[],
-  overrides: readonly ScheduleOverride[],
+  rules: ReadonlyArray<ScheduleRule>,
+  overrides: ReadonlyArray<ScheduleOverride>,
   filterOrOptions?: ScheduleType | ResolveScheduleOptions,
-): EffectiveScheduleEntry[] {
+): Array<EffectiveScheduleEntry> {
   const options: ResolveScheduleOptions =
     typeof filterOrOptions === "string" ? { filterType: filterOrOptions } : (filterOrOptions ?? {});
 
@@ -76,7 +76,7 @@ export function resolveEffectiveSchedule(
   );
 
   const overrideByRuleId = new Map<string, ScheduleOverride>();
-  const addedOverrides: ScheduleOverride[] = [];
+  const addedOverrides: Array<ScheduleOverride> = [];
 
   for (const override of dayOverrides) {
     if (override.action === "add") {
@@ -86,7 +86,7 @@ export function resolveEffectiveSchedule(
     }
   }
 
-  const entries: EffectiveScheduleEntry[] = [];
+  const entries: Array<EffectiveScheduleEntry> = [];
 
   const matchingRules = rules.filter(
     (r) =>

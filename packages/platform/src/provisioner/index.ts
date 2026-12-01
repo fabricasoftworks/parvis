@@ -7,20 +7,16 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { PlatformDb, runPlatformDb, runPlatformDbExec } from "../drizzle/client.ts";
 import { createPlatformID } from "../drizzle/id.ts";
-import {
-  type DomainRegistrationError,
-  ProvisioningError,
-  TenantSlugTakenError,
-} from "../errors.ts";
+import { ProvisioningError, TenantSlugTakenError } from "../errors.ts";
+import type { DomainRegistrationError } from "../errors.ts";
 import {
   migrationRuns,
   tenantDomains,
   tenantKindValues,
   tenantPlanValues,
   tenants,
-  type Tenant,
-  type TenantDomain,
 } from "../tenant/tenant.sql.ts";
+import type { Tenant, TenantDomain } from "../tenant/tenant.sql.ts";
 
 export interface ProvisionedTursoDatabase {
   readonly dbName: string;
