@@ -2,16 +2,15 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vitest";
-import { getDemoParishSnapshot } from "../seed.ts";
-import { TenantResolver } from "../tenant/resolver.ts";
+import { DEMO_IDS, getDemoParishSnapshot } from "../seed.ts";
+import { TenantResolver } from "../tenant/index.ts";
 import {
-  formatTime12Hour,
   getEasterSunday,
   getFirstSundayOfAdvent,
   getLiturgicalDayInfo,
   parseIsoDateEffect,
-  resolveEffectiveSchedule,
-} from "./schedule.ts";
+} from "./liturgy.ts";
+import { formatTime12Hour, resolveEffectiveSchedule } from "./resolve.ts";
 
 describe("liturgical calendar", () => {
   it("computes Easter Sunday accurately across years", () => {
@@ -74,42 +73,45 @@ describe("resolveEffectiveSchedule", () => {
   });
 
   it("handles cancel and modify overrides accurately", () => {
+    const now = new Date();
     const overrides = [
       {
-        id: "ovr-cancel",
+        id: "sco_01JTEST0000000000000000001",
         date: "2026-12-02",
         type: "mass" as const,
         action: "cancel" as const,
-        replacesRuleId: "rule-wed-0800",
+        replacesRuleId: DEMO_IDS.ruleWed0800,
         title: null,
         startTime: null,
         endTime: null,
         language: null,
         location: null,
         reason: "Winter Storm Warning — Stay Safe",
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "ovr-modify",
+        id: "sco_01JTEST0000000000000000002",
         date: "2026-12-02",
         type: "confession" as const,
         action: "modify" as const,
-        replacesRuleId: "rule-wed-conf",
+        replacesRuleId: DEMO_IDS.ruleWedConf,
         title: "Moved Confessions",
         startTime: "17:00",
         endTime: "18:00",
         language: null,
         location: "Parish Center",
         reason: "Moved earlier for Advent Penance Service",
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null,
       },
     ];
 
     const wed = resolveEffectiveSchedule("2026-12-02", demo.scheduleRules, overrides);
-    const mass = wed.find((e) => e.sourceRuleId === "rule-wed-0800");
-    const confession = wed.find((e) => e.sourceRuleId === "rule-wed-conf");
+    const mass = wed.find((e) => e.sourceRuleId === DEMO_IDS.ruleWed0800);
+    const confession = wed.find((e) => e.sourceRuleId === DEMO_IDS.ruleWedConf);
 
     expect(mass?.status).toBe("cancelled");
     expect(mass?.overrideReason).toContain("Winter Storm");

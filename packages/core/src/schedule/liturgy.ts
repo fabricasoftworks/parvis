@@ -1,5 +1,4 @@
 import * as Effect from "effect/Effect";
-import type { ScheduleOverride, ScheduleRule, ScheduleType } from "../db/schema.ts";
 import { InvalidIsoDateError } from "../errors.ts";
 
 export type LiturgicalSeason =
@@ -21,30 +20,9 @@ export interface LiturgicalDayInfo {
   readonly isHolyDayOfObligation: boolean;
 }
 
-export interface EffectiveScheduleEntry {
-  readonly id: string;
-  readonly sourceRuleId: string | null;
-  readonly overrideId: string | null;
-  readonly date: string;
-  readonly type: ScheduleType;
-  readonly title: string;
-  readonly startTime: string;
-  readonly endTime: string | null;
-  readonly language: string;
-  readonly location: string;
-  readonly notes: string | null;
-  readonly isVigil: boolean;
-  readonly status: "regular" | "modified" | "added" | "cancelled";
-  readonly overrideReason: string | null;
-}
-
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/**
- * Parse an ISO calendar date ("YYYY-MM-DD") into a UTC Date at noon as an Effect
- * with a typed InvalidIsoDateError channel.
- */
-export const parseIsoDateEffect = Effect.fn("liturgy.parseIsoDate")(function* (isoDate: string) {
+export const parseIsoDateEffect = Effect.fn("schedule.parseIsoDate")(function* (isoDate: string) {
   const match = ISO_DATE_RE.exec(isoDate);
   if (match === null) {
     return yield* new InvalidIsoDateError({ input: isoDate });
@@ -55,10 +33,6 @@ export const parseIsoDateEffect = Effect.fn("liturgy.parseIsoDate")(function* (i
   return new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
 });
 
-/**
- * Parse an ISO calendar date ("YYYY-MM-DD") into a UTC Date at noon
- * so timezone/DST shifts never move the calendar day.
- */
 export function parseIsoDate(isoDate: string): Date {
   const match = ISO_DATE_RE.exec(isoDate);
   if (match === null) {
@@ -109,9 +83,16 @@ export function getEasterSunday(year: number): string {
  */
 export function getFirstSundayOfAdvent(year: number): string {
   const christmas = parseIsoDate(`${year}-12-25`);
-  const christmasDow = christmas.getUTCDay(); // 0=Sun..6=Sat
+  const christmasDow = christmas.getUTCDay();
   const fourthSundayOffset = christmasDow === 0 ? 7 : christmasDow;
   return addDays(`${year}-12-25`, -(fourthSundayOffset + 21));
+}
+
+function getBaptismOfTheLord(year: number): string {
+  const epiphany = parseIsoDate(`${year}-01-06`);
+  const dow = epiphany.getUTCDay();
+  const daysUntilSunday = dow === 0 ? 7 : 7 - dow;
+  return addDays(`${year}-01-06`, daysUntilSunday);
 }
 
 /**
@@ -131,12 +112,11 @@ export function getLiturgicalDayInfo(isoDate: string): LiturgicalDayInfo {
   const holySaturday = addDays(easter, -1);
   const ascension = addDays(easter, 39);
   const pentecost = addDays(easter, 49);
-  const gaudeteSunday = addDays(getFirstSundayOfAdvent(year), 14);
-  const laetareSunday = addDays(easter, -21);
   const firstAdvent = getFirstSundayOfAdvent(year);
+  const gaudeteSunday = addDays(firstAdvent, 14);
+  const laetareSunday = addDays(easter, -21);
   const baptismOfTheLord = getBaptismOfTheLord(year);
 
-  // Determine base season & liturgical color
   let season: LiturgicalSeason = "ordinary_time";
   let seasonLabel = "Ordinary Time";
   let color: LiturgicalColor = "green";
@@ -163,7 +143,6 @@ export function getLiturgicalDayInfo(isoDate: string): LiturgicalDayInfo {
     color = isoDate === pentecost ? "red" : "white";
   }
 
-  // Major solemnities & holy days of obligation (USCCB baseline)
   let observance: string | null = null;
   let isHolyDayOfObligation = false;
 
@@ -218,145 +197,4 @@ export function getLiturgicalDayInfo(isoDate: string): LiturgicalDayInfo {
     observance,
     isHolyDayOfObligation,
   };
-}
-
-function getBaptismOfTheLord(year: number): string {
-  // Sunday after Jan 6 (Epiphany) — simplified General Roman Calendar calculation
-  const epiphany = parseIsoDate(`${year}-01-06`);
-  const dow = epiphany.getUTCDay();
-  const daysUntilSunday = dow === 0 ? 7 : 7 - dow;
-  return addDays(`${year}-01-06`, daysUntilSunday);
-}
-
-/**
- * Resolve the exact effective schedule for a specific calendar date by applying
- * date-specific overrides (add / modify / cancel) onto active recurring rules.
- */
-export function resolveEffectiveSchedule(
-  isoDate: string,
-  rules: readonly ScheduleRule[],
-  overrides: readonly ScheduleOverride[],
-  filterType?: ScheduleType,
-): EffectiveScheduleEntry[] {
-  const dayOfWeek = parseIsoDate(isoDate).getUTCDay();
-  const dayOverrides = overrides.filter(
-    (o) => o.date === isoDate && (!filterType || o.type === filterType),
-  );
-
-  const overrideByRuleId = new Map<string, ScheduleOverride>();
-  const addedOverrides: ScheduleOverride[] = [];
-
-  for (const override of dayOverrides) {
-    if (override.action === "add") {
-      addedOverrides.push(override);
-    } else if (override.replacesRuleId) {
-      overrideByRuleId.set(override.replacesRuleId, override);
-    }
-  }
-
-  const entries: EffectiveScheduleEntry[] = [];
-
-  const matchingRules = rules.filter(
-    (r) => r.isActive && r.dayOfWeek === dayOfWeek && (!filterType || r.type === filterType),
-  );
-
-  for (const rule of matchingRules) {
-    const override = overrideByRuleId.get(rule.id);
-    if (!override) {
-      entries.push({
-        id: `${rule.id}:${isoDate}`,
-        sourceRuleId: rule.id,
-        overrideId: null,
-        date: isoDate,
-        type: rule.type,
-        title: rule.title,
-        startTime: rule.startTime,
-        endTime: rule.endTime,
-        language: rule.language,
-        location: rule.location,
-        notes: rule.notes,
-        isVigil: rule.isVigil,
-        status: "regular",
-        overrideReason: null,
-      });
-    } else if (override.action === "cancel") {
-      entries.push({
-        id: `${rule.id}:${isoDate}:cancelled`,
-        sourceRuleId: rule.id,
-        overrideId: override.id,
-        date: isoDate,
-        type: rule.type,
-        title: override.title ?? rule.title,
-        startTime: rule.startTime,
-        endTime: rule.endTime,
-        language: rule.language,
-        location: rule.location,
-        notes: rule.notes,
-        isVigil: rule.isVigil,
-        status: "cancelled",
-        overrideReason: override.reason,
-      });
-    } else if (override.action === "modify") {
-      entries.push({
-        id: `${rule.id}:${isoDate}:modified`,
-        sourceRuleId: rule.id,
-        overrideId: override.id,
-        date: isoDate,
-        type: override.type,
-        title: override.title ?? rule.title,
-        startTime: override.startTime ?? rule.startTime,
-        endTime: override.endTime ?? rule.endTime,
-        language: override.language ?? rule.language,
-        location: override.location ?? rule.location,
-        notes: rule.notes,
-        isVigil: rule.isVigil,
-        status: "modified",
-        overrideReason: override.reason,
-      });
-    }
-  }
-
-  for (const added of addedOverrides) {
-    entries.push({
-      id: `override:${added.id}`,
-      sourceRuleId: null,
-      overrideId: added.id,
-      date: isoDate,
-      type: added.type,
-      title: added.title ?? `Special ${capitalize(added.type)}`,
-      startTime: added.startTime ?? "09:00",
-      endTime: added.endTime,
-      language: added.language ?? "English",
-      location: added.location ?? "Main Church",
-      notes: null,
-      isVigil: false,
-      status: "added",
-      overrideReason: added.reason,
-    });
-  }
-
-  return entries.toSorted((a, b) => a.startTime.localeCompare(b.startTime));
-}
-
-export function formatTime12Hour(time24: string): string {
-  const [rawH, rawM] = time24.split(":");
-  const h = Number(rawH ?? 0);
-  const m = String(Number(rawM ?? 0)).padStart(2, "0");
-  const period = h >= 12 ? "PM" : "AM";
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${m} ${period}`;
-}
-
-export const DAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-] as const;
-
-function capitalize(str: string): string {
-  return str.charAt(0).toUpperCase() + str.slice(1);
 }

@@ -1,24 +1,45 @@
 import * as Effect from "effect/Effect";
-import { ParvisDb } from "./db/client.ts";
-import type { ParishSnapshot } from "./db/queries.ts";
-import { DatabaseError } from "./errors.ts";
-import {
-  announcements,
-  bulletins,
-  clergyStaff,
-  groups,
-  pages,
-  parishProfile,
-  scheduleOverrides,
-  scheduleRules,
-} from "./db/schema.ts";
+import { bulletins } from "./bulletin/bulletin.sql.ts";
+import { announcements, pages } from "./content/content.sql.ts";
+import { ParvisDb, runDbExec } from "./drizzle/client.ts";
+import type { DatabaseError } from "./errors.ts";
+import { groups } from "./group/group.sql.ts";
+import { clergyStaff, parishProfile } from "./parish/parish.sql.ts";
+import type { ParishSnapshot } from "./parish/index.ts";
+import { scheduleOverrides, scheduleRules } from "./schedule/schedule.sql.ts";
 
 const now = new Date("2026-12-01T12:00:00.000Z");
 
-/**
- * Rich, realistic Catholic parish seed dataset (St. Joseph Catholic Parish)
- * used for local development, previews, and automated tests.
- */
+// Deterministic valid 30-char Crockford base32 prefixed IDs for the St. Joseph demo parish
+export const DEMO_IDS = {
+  ruleSun730: "scr_01JDEMO0000000000000000001",
+  ruleSun930: "scr_01JDEMO0000000000000000002",
+  ruleSun1130: "scr_01JDEMO0000000000000000003",
+  ruleSat1700: "scr_01JDEMO0000000000000000004",
+  ruleTue0800: "scr_01JDEMO0000000000000000005",
+  ruleWed0800: "scr_01JDEMO0000000000000000006",
+  ruleThu0800: "scr_01JDEMO0000000000000000007",
+  ruleFri0800: "scr_01JDEMO0000000000000000008",
+  ruleSatConf: "scr_01JDEMO0000000000000000009",
+  ruleWedConf: "scr_01JDEMO0000000000000000010",
+  ruleWedAdor: "scr_01JDEMO0000000000000000011",
+  ovrDec7Vigil: "sco_01JDEMO0000000000000000001",
+  ovrDec8Noon: "sco_01JDEMO0000000000000000002",
+  ovrDec8Eve: "sco_01JDEMO0000000000000000003",
+  bulNov29: "bul_01JDEMO0000000000000000001",
+  bulNov22: "bul_01JDEMO0000000000000000002",
+  bulNov15: "bul_01JDEMO0000000000000000003",
+  annAdvent: "ann_01JDEMO0000000000000000001",
+  annGivingTree: "ann_01JDEMO0000000000000000002",
+  grpYouth: "grp_01JDEMO0000000000000000001",
+  grpKofc: "grp_01JDEMO0000000000000000002",
+  grpSchola: "grp_01JDEMO0000000000000000003",
+  staffPastor: "stf_01JDEMO0000000000000000001",
+  staffDeacon: "stf_01JDEMO0000000000000000002",
+  staffSec: "stf_01JDEMO0000000000000000003",
+  pageSacraments: "pag_01JDEMO0000000000000000001",
+} as const;
+
 export function getDemoParishSnapshot(): ParishSnapshot {
   return {
     profile: {
@@ -27,25 +48,28 @@ export function getDemoParishSnapshot(): ParishSnapshot {
       tagline: "A welcoming Roman Catholic community rooted in the Eucharist",
       diocese: "Archdiocese of St. Paul and Minneapolis",
       pastorName: "Rev. Thomas M. Gallagher",
-      addressLine1: "412 Cathedral Way",
-      addressLine2: null,
-      city: "Mendota",
-      stateProvince: "MN",
-      postalCode: "55150",
-      country: "US",
+      address: {
+        line1: "412 Cathedral Way",
+        city: "Mendota",
+        stateProvince: "MN",
+        postalCode: "55150",
+        country: "US",
+      },
       phone: "(651) 555-0148",
       email: "office@stjosephparish.example",
       officeHours: "Monday–Thursday, 8:30 AM – 4:00 PM · Friday, 8:30 AM – 12:00 PM",
       timezone: "America/Chicago",
-      givingUrl: "https://give.stjosephparish.example",
-      livestreamUrl: "https://stream.stjosephparish.example",
+      links: {
+        givingUrl: "https://give.stjosephparish.example",
+        livestreamUrl: "https://stream.stjosephparish.example",
+      },
       themeKey: "classic-stone",
       liturgicalThemeAuto: true,
       updatedAt: now,
     },
     scheduleRules: [
       {
-        id: "rule-sun-730",
+        id: DEMO_IDS.ruleSun730,
         type: "mass",
         title: "Sunday Mass",
         dayOfWeek: 0,
@@ -58,9 +82,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isActive: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "rule-sun-930",
+        id: DEMO_IDS.ruleSun930,
         type: "mass",
         title: "Solemn Sunday Mass",
         dayOfWeek: 0,
@@ -73,9 +98,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isActive: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "rule-sun-1130",
+        id: DEMO_IDS.ruleSun1130,
         type: "mass",
         title: "Misa en Español",
         dayOfWeek: 0,
@@ -88,9 +114,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isActive: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "rule-sat-1700",
+        id: DEMO_IDS.ruleSat1700,
         type: "mass",
         title: "Saturday Vigil Mass",
         dayOfWeek: 6,
@@ -103,9 +130,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isActive: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "rule-tue-0800",
+        id: DEMO_IDS.ruleTue0800,
         type: "mass",
         title: "Daily Mass",
         dayOfWeek: 2,
@@ -118,9 +146,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isActive: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "rule-wed-0800",
+        id: DEMO_IDS.ruleWed0800,
         type: "mass",
         title: "Daily Mass",
         dayOfWeek: 3,
@@ -133,9 +162,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isActive: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "rule-thu-0800",
+        id: DEMO_IDS.ruleThu0800,
         type: "mass",
         title: "Daily Mass",
         dayOfWeek: 4,
@@ -148,9 +178,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isActive: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "rule-fri-0800",
+        id: DEMO_IDS.ruleFri0800,
         type: "mass",
         title: "Daily Mass",
         dayOfWeek: 5,
@@ -163,9 +194,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isActive: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "rule-sat-conf",
+        id: DEMO_IDS.ruleSatConf,
         type: "confession",
         title: "Confessions",
         dayOfWeek: 6,
@@ -178,9 +210,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isActive: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "rule-wed-conf",
+        id: DEMO_IDS.ruleWedConf,
         type: "confession",
         title: "Evening Confessions",
         dayOfWeek: 3,
@@ -193,9 +226,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isActive: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "rule-wed-ador",
+        id: DEMO_IDS.ruleWedAdor,
         type: "adoration",
         title: "Eucharistic Adoration & Benediction",
         dayOfWeek: 3,
@@ -208,11 +242,12 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isActive: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
     ],
     scheduleOverrides: [
       {
-        id: "ovr-immaculate-conception-vigil",
+        id: DEMO_IDS.ovrDec7Vigil,
         date: "2026-12-07",
         type: "mass",
         action: "add",
@@ -225,9 +260,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         reason: "Solemnity of the Immaculate Conception (Holy Day of Obligation)",
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "ovr-immaculate-conception-day",
+        id: DEMO_IDS.ovrDec8Noon,
         date: "2026-12-08",
         type: "mass",
         action: "add",
@@ -240,9 +276,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         reason: "Solemnity of the Immaculate Conception (Holy Day of Obligation)",
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "ovr-immaculate-conception-eve",
+        id: DEMO_IDS.ovrDec8Eve,
         date: "2026-12-08",
         type: "mass",
         action: "add",
@@ -255,13 +292,15 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         reason: "Solemnity of the Immaculate Conception (Holy Day of Obligation)",
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
     ],
     bulletins: [
       {
-        id: "bul-2026-11-29",
+        id: DEMO_IDS.bulNov29,
         title: "First Sunday of Advent",
         publishedForDate: "2026-11-29",
+        mediaId: null,
         fileKey: "bulletins/2026-11-29-advent-1.pdf",
         fileUrl: "/bulletins/2026-11-29-advent-1.pdf",
         fileSizeBytes: 1_840_210,
@@ -270,11 +309,13 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isPublished: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "bul-2026-11-22",
+        id: DEMO_IDS.bulNov22,
         title: "Our Lord Jesus Christ, King of the Universe",
         publishedForDate: "2026-11-22",
+        mediaId: null,
         fileKey: "bulletins/2026-11-22-christ-the-king.pdf",
         fileUrl: "/bulletins/2026-11-22-christ-the-king.pdf",
         fileSizeBytes: 1_620_900,
@@ -283,11 +324,13 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isPublished: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "bul-2026-11-15",
+        id: DEMO_IDS.bulNov15,
         title: "Thirty-Third Sunday in Ordinary Time",
         publishedForDate: "2026-11-15",
+        mediaId: null,
         fileKey: "bulletins/2026-11-15-ordinary-33.pdf",
         fileUrl: "/bulletins/2026-11-15-ordinary-33.pdf",
         fileSizeBytes: 1_495_120,
@@ -296,11 +339,12 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isPublished: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
     ],
     announcements: [
       {
-        id: "ann-advent-penance",
+        id: DEMO_IDS.annAdvent,
         groupId: null,
         level: "important",
         title: "Immaculate Conception — Holy Day Mass Schedule (Dec 7–8)",
@@ -312,9 +356,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         endsAt: null,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "ann-giving-tree",
+        id: DEMO_IDS.annGivingTree,
         groupId: null,
         level: "info",
         title: "Advent Giving Tree Gifts Due December 13",
@@ -326,11 +371,12 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         endsAt: null,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
     ],
     groups: [
       {
-        id: "grp-youth",
+        id: DEMO_IDS.grpYouth,
         slug: "youth-ministry",
         name: "High School Youth Ministry",
         category: "youth",
@@ -345,9 +391,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         subsiteEnabled: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "grp-kofc",
+        id: DEMO_IDS.grpKofc,
         slug: "knights-of-columbus",
         name: "Knights of Columbus Council #4812",
         category: "fellowship",
@@ -361,9 +408,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         subsiteEnabled: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "grp-schola",
+        id: DEMO_IDS.grpSchola,
         slug: "sacred-music",
         name: "Parish Choir & Schola Cantorum",
         category: "liturgy",
@@ -378,11 +426,12 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         subsiteEnabled: false,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
     ],
     clergyStaff: [
       {
-        id: "staff-pastor",
+        id: DEMO_IDS.staffPastor,
         name: "Rev. Thomas M. Gallagher",
         roleTitle: "Pastor",
         category: "clergy",
@@ -394,9 +443,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isPublic: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "staff-deacon",
+        id: DEMO_IDS.staffDeacon,
         name: "Deacon Mateo Ramirez",
         roleTitle: "Permanent Deacon & Hispanic Ministry",
         category: "clergy",
@@ -408,9 +458,10 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isPublic: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
       {
-        id: "staff-sec",
+        id: DEMO_IDS.staffSec,
         name: "Margaret O'Sullivan",
         roleTitle: "Parish Secretary & Safe Environment Coordinator",
         category: "staff",
@@ -422,11 +473,12 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         isPublic: true,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
     ],
     pages: [
       {
-        id: "page-sacraments",
+        id: DEMO_IDS.pageSacraments,
         groupId: null,
         slug: "sacraments",
         title: "Sacraments",
@@ -437,16 +489,11 @@ export function getDemoParishSnapshot(): ParishSnapshot {
         sortOrder: 1,
         createdAt: now,
         updatedAt: now,
+        deletedAt: null,
       },
     ],
   };
 }
-
-const execInsert = (operation: string, thunk: () => PromiseLike<unknown>) =>
-  Effect.tryPromise({
-    try: () => Promise.resolve(thunk()),
-    catch: (cause) => new DatabaseError({ operation, cause }),
-  });
 
 /**
  * Idempotently seed a fresh SQLite database (D1, Turso, or local) with the demo parish.
@@ -456,37 +503,37 @@ export const seedDemoParish: Effect.Effect<void, DatabaseError, ParvisDb> = Effe
     const { db } = yield* ParvisDb;
     const demo = getDemoParishSnapshot();
 
-    yield* execInsert("seed.parishProfile", () =>
+    yield* runDbExec("seed.parishProfile", () =>
       db.insert(parishProfile).values(demo.profile).onConflictDoNothing(),
     );
     yield* Effect.forEach(demo.scheduleRules, (rule) =>
-      execInsert("seed.scheduleRule", () =>
+      runDbExec("seed.scheduleRule", () =>
         db.insert(scheduleRules).values(rule).onConflictDoNothing(),
       ),
     );
     yield* Effect.forEach(demo.scheduleOverrides, (ovr) =>
-      execInsert("seed.scheduleOverride", () =>
+      runDbExec("seed.scheduleOverride", () =>
         db.insert(scheduleOverrides).values(ovr).onConflictDoNothing(),
       ),
     );
     yield* Effect.forEach(demo.bulletins, (bul) =>
-      execInsert("seed.bulletin", () => db.insert(bulletins).values(bul).onConflictDoNothing()),
+      runDbExec("seed.bulletin", () => db.insert(bulletins).values(bul).onConflictDoNothing()),
     );
     yield* Effect.forEach(demo.groups, (grp) =>
-      execInsert("seed.group", () => db.insert(groups).values(grp).onConflictDoNothing()),
+      runDbExec("seed.group", () => db.insert(groups).values(grp).onConflictDoNothing()),
     );
     yield* Effect.forEach(demo.announcements, (ann) =>
-      execInsert("seed.announcement", () =>
+      runDbExec("seed.announcement", () =>
         db.insert(announcements).values(ann).onConflictDoNothing(),
       ),
     );
     yield* Effect.forEach(demo.clergyStaff, (member) =>
-      execInsert("seed.clergyStaff", () =>
+      runDbExec("seed.clergyStaff", () =>
         db.insert(clergyStaff).values(member).onConflictDoNothing(),
       ),
     );
     yield* Effect.forEach(demo.pages, (page) =>
-      execInsert("seed.page", () => db.insert(pages).values(page).onConflictDoNothing()),
+      runDbExec("seed.page", () => db.insert(pages).values(page).onConflictDoNothing()),
     );
   },
 );

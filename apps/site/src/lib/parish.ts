@@ -1,17 +1,11 @@
-import {
-  formatIsoDate,
-  getDemoParishSnapshot,
-  getLiturgicalDayInfo,
-  ParishRepository,
-  ParvisDb,
-  type LiturgicalDayInfo,
-  type ParishSnapshot,
-} from "@parvis/core";
+import { ParvisDb } from "@parvis/core/drizzle";
+import * as Parish from "@parvis/core/parish";
+import { formatIsoDate, getLiturgicalDayInfo, type LiturgicalDayInfo } from "@parvis/core/schedule";
+import { getDemoParishSnapshot } from "@parvis/core/seed";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 
 export interface LoadedParishContext {
-  readonly snapshot: ParishSnapshot;
+  readonly snapshot: Parish.ParishSnapshot;
   readonly todayIso: string;
   readonly liturgy: LiturgicalDayInfo;
   readonly source: "d1" | "demo";
@@ -28,9 +22,9 @@ function isD1Database(value: unknown): value is D1Database {
 /**
  * Resolve parish data for the incoming request via Effect services.
  *
- * - Under Alchemy / Cloudflare Workers (`DB` binding present): composes ParvisDb + ParishRepository
- *   and provides the full Layer once at the Astro request entry point.
- * - During standalone `astro dev` / static preview: falls back cleanly to the St. Joseph demo parish.
+ * - Under Alchemy / Cloudflare Workers (`DB` binding present): provides `ParvisDb.layerD1`
+ *   once at the request entry point and loads `Parish.getSnapshot`.
+ * - During standalone `astro dev` / static preview: falls back cleanly to the demo parish.
  * - Hosted `parvis.church` deployments swap in `TenantResolver.layerMultiTenantTurso`.
  */
 export async function loadParishContext(_request: Request): Promise<LoadedParishContext> {
@@ -41,18 +35,12 @@ export async function loadParishContext(_request: Request): Promise<LoadedParish
     const cfSpecifier = "cloudflare:workers";
     const mod: unknown = await import(/* @vite-ignore */ cfSpecifier);
     if (isRecord(mod) && isRecord(mod["env"]) && isD1Database(mod["env"]["DB"])) {
-      const repoLayer = ParishRepository.layer.pipe(
-        Layer.provide(ParvisDb.layerD1(mod["env"]["DB"])),
-      );
       const snapshot = await Effect.runPromise(
-        Effect.gen(function* () {
-          const repo = yield* ParishRepository;
-          return yield* repo.getSnapshot;
-        }).pipe(
+        Parish.getSnapshot.pipe(
           Effect.catchTag("@parvis/core/ParishNotFoundError", () =>
             Effect.succeed(getDemoParishSnapshot()),
           ),
-          Effect.provide(repoLayer),
+          Effect.provide(ParvisDb.layerD1(mod["env"]["DB"])),
         ),
       );
       return { snapshot, todayIso, liturgy, source: "d1" };

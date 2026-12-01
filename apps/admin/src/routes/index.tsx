@@ -1,4 +1,4 @@
-import { formatTime12Hour, resolveEffectiveSchedule } from "@parvis/core";
+import { formatTime12Hour, resolveEffectiveSchedule } from "@parvis/core/schedule";
 import { ParvisBadge, ParvisButton, ParvisCard, ParvisSectionHeader } from "@parvis/ui";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";

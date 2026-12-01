@@ -1,4 +1,4 @@
-import { DAY_NAMES, formatTime12Hour } from "@parvis/core";
+import { DAY_NAMES, formatTime12Hour } from "@parvis/core/schedule";
 import {
   ParvisBadge,
   ParvisButton,

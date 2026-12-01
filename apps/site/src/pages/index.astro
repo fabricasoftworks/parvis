@@ -1,21 +1,20 @@
 ---
-import {
-  DAY_NAMES,
-  formatTime12Hour,
-  resolveEffectiveSchedule,
-} from "@parvis/core";
+import { DAY_NAMES, formatTime12Hour, resolveEffectiveSchedule } from "@parvis/core/schedule";
 import ParishLayout from "../layouts/ParishLayout.astro";
 import { loadParishContext } from "../lib/parish.ts";
 
 const { snapshot, todayIso, liturgy } = await loadParishContext(Astro.request);
-const { profile, scheduleRules, scheduleOverrides, bulletins, announcements, groups, clergyStaff } =
-  snapshot;
-
-const todaySchedule = resolveEffectiveSchedule(
-  todayIso,
+const {
+  profile,
   scheduleRules,
   scheduleOverrides,
-);
+  bulletins,
+  announcements,
+  groups,
+  clergyStaff,
+} = snapshot;
+
+const todaySchedule = resolveEffectiveSchedule(todayIso, scheduleRules, scheduleOverrides);
 
 const sundayMasses = scheduleRules.filter(
   (r) => r.type === "mass" && (r.dayOfWeek === 0 || (r.dayOfWeek === 6 && r.isVigil)),
@@ -75,8 +74,9 @@ const pinnedAlerts = announcements.filter(
           {profile.tagline ?? "Join us for the Holy Sacrifice of the Mass"}
         </h1>
         <p class="mt-4 text-base text-[var(--parvis-ink-muted)] leading-relaxed">
-          {profile.addressLine1}, {profile.city}, {profile.stateProvince}{" "}
-          {profile.postalCode}
+          {profile.address
+            ? `${profile.address.line1}, ${profile.address.city}, ${profile.address.stateProvince} ${profile.address.postalCode}`
+            : ""}
           {profile.pastorName ? ` · Pastor: ${profile.pastorName}` : ""}
         </p>
       </div>

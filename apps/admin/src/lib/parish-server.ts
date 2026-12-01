@@ -1,17 +1,10 @@
-import {
-  createLocalDb,
-  createParvisAuth,
-  createTursoDb,
-  formatIsoDate,
-  getDemoParishSnapshot,
-  getLiturgicalDayInfo,
-  ParishRepository,
-  ParvisDb,
-  TenantResolver,
-  type ParvisDatabase,
-} from "@parvis/core";
+import { createParvisAuth } from "@parvis/core/auth";
+import { createLocalDb, createTursoDb, ParvisDb, type ParvisDatabase } from "@parvis/core/drizzle";
+import * as Parish from "@parvis/core/parish";
+import { formatIsoDate, getLiturgicalDayInfo } from "@parvis/core/schedule";
+import { getDemoParishSnapshot } from "@parvis/core/seed";
+import { TenantResolver } from "@parvis/core/tenant";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import { getCloudflareEnv } from "../env.ts";
 
 /**
@@ -69,17 +62,12 @@ export async function loadAdminParishOverview() {
   try {
     const cfEnv = await getCloudflareEnv();
     if (cfEnv.DB !== undefined) {
-      const dbLayer = ParvisDb.layerD1(cfEnv.DB);
-      const repoLayer = ParishRepository.layer.pipe(Layer.provide(dbLayer));
       const snapshot = await Effect.runPromise(
-        Effect.gen(function* () {
-          const repo = yield* ParishRepository;
-          return yield* repo.getSnapshot;
-        }).pipe(
+        Parish.getSnapshot.pipe(
           Effect.catchTag("@parvis/core/ParishNotFoundError", () =>
             Effect.succeed(getDemoParishSnapshot()),
           ),
-          Effect.provide(repoLayer),
+          Effect.provide(ParvisDb.layerD1(cfEnv.DB)),
         ),
       );
       return { snapshot, todayIso, liturgy, source: "d1" as const };

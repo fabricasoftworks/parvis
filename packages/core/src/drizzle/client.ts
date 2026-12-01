@@ -5,6 +5,7 @@ import { drizzle as drizzleLibsql, type LibSQLDatabase } from "drizzle-orm/libsq
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import { DatabaseError } from "../errors.ts";
 import { schema } from "./schema.ts";
 
 /**
@@ -22,18 +23,10 @@ export interface TursoConnectionConfig {
   readonly authToken?: string | undefined;
 }
 
-/**
- * Create a Drizzle client backed by a Cloudflare D1 binding.
- * Primary database driver for self-hosted parishes on Cloudflare.
- */
 export function createD1Db(d1: D1Database): ParvisD1Database {
   return drizzleD1(d1, { schema });
 }
 
-/**
- * Create a Drizzle client backed by Turso / libSQL over HTTP (Workers-safe).
- * Primary database driver for multi-tenant hosted parishes on parvis.church.
- */
 export function createTursoDb(config: TursoConnectionConfig): ParvisLibsqlDatabase {
   const client =
     config.authToken !== undefined
@@ -42,9 +35,6 @@ export function createTursoDb(config: TursoConnectionConfig): ParvisLibsqlDataba
   return drizzleLibsql(client, { schema });
 }
 
-/**
- * Create a Drizzle client backed by local SQLite (file: or :memory:) via libSQL.
- */
 export function createLocalDb(url = "file:./.parvis-dev.db"): {
   readonly client: Client;
   readonly db: ParvisLibsqlDatabase;
@@ -61,7 +51,35 @@ export function createLocalDb(url = "file:./.parvis-dev.db"): {
 }
 
 /**
- * Effect service providing the active parish's SQLite database (D1, Turso, or local).
+ * Execute a Drizzle query against SQLite (D1 or libSQL),
+ * capturing driver failures into a typed `DatabaseError`.
+ */
+export const runDb = <A>(
+  operation: string,
+  thunk: () => PromiseLike<A>,
+): Effect.Effect<A, DatabaseError> =>
+  Effect.tryPromise({
+    try: () => Promise.resolve(thunk()),
+    catch: (cause) => new DatabaseError({ operation, cause }),
+  });
+
+/**
+ * Execute a Drizzle write statement (INSERT/UPDATE/DELETE) ignoring driver-specific
+ * metadata differences (`D1Result` vs libSQL `ResultSet`).
+ */
+export const runDbExec = (
+  operation: string,
+  thunk: () => PromiseLike<unknown>,
+): Effect.Effect<void, DatabaseError> =>
+  Effect.tryPromise({
+    try: async () => {
+      await thunk();
+    },
+    catch: (cause) => new DatabaseError({ operation, cause }),
+  });
+
+/**
+ * Effect v4 service providing the active parish's SQLite database.
  */
 export class ParvisDb extends Context.Service<
   ParvisDb,
@@ -69,7 +87,7 @@ export class ParvisDb extends Context.Service<
     readonly db: ParvisDatabase;
     readonly rawClient?: Client | undefined;
   }
->()("@parvis/core/db/client/ParvisDb") {
+>()("@parvis/core/drizzle/client/ParvisDb") {
   static layerD1 = (d1: D1Database): Layer.Layer<ParvisDb> =>
     Layer.succeed(ParvisDb, { db: createD1Db(d1) });
 

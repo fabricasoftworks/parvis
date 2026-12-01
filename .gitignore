@@ -10,9 +10,10 @@ dist/
 .nitro/
 .vinxi/
 
-# Alchemy & local state
+# Alchemy, Vite+, & local state
 .alchemy/
 .wrangler/
+.vite-hooks/_/
 
 # Local SQLite databases
 *.db

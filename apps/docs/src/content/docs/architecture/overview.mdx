@@ -1,22 +1,28 @@
 ---
 title: Architecture Overview
-description: How Parvis achieves 100% open-source feature parity between self-hosted Cloudflare D1 and multi-tenant hosted Turso.
+description: How Parvis structures its vertical Effect v4 domains, soft deletes, and 100% open-source parity between self-hosted D1 and hosted Turso.
 ---
 
 ## Monorepo Layout
 
-| Package / App    | Role                                                                                       | Stack                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `@parvis/core`   | Drizzle SQLite schema, liturgical & schedule engine, `TenantResolver`, Better Auth factory | Drizzle ORM, SQLite (D1 + Turso/libSQL), Better Auth             |
-| `@parvis/ui`     | Shared liturgical design tokens & accessible headless UI components                        | Vercel UI SDK (`@ui-sdk/core`, `@ui-sdk/react`), Tailwind CSS v4 |
-| `@parvis/site`   | Public parish website (zero-JS default, fast mobile load)                                  | Astro 7                                                          |
-| `@parvis/admin`  | Parish CMS administration panel                                                            | TanStack Start, React 19                                         |
-| `@parvis/docs`   | Documentation & self-hosting site (`parviscms.org`)                                        | Astro Starlight                                                  |
-| `alchemy.run.ts` | Single-stack Cloudflare infrastructure-as-code                                             | Alchemy (`alchemy.run`)                                          |
+| Package / App               | Role                                                                                                                                                  | Stack                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `@parvis/core`              | Vertical Effect v4 domain modules (`parish`, `schedule`, `bulletin`, `media`, `group`, `content`, `auth`, `tenant`) with co-located `*.sql.ts` tables | Effect v4, Drizzle ORM, SQLite (D1 + Turso/libSQL), Better Auth  |
+| `@parvis/ui`                | Shared liturgical design tokens & accessible headless UI components                                                                                   | Vercel UI SDK (`@ui-sdk/core`, `@ui-sdk/react`), Tailwind CSS v4 |
+| `@parvis/site`              | Public parish website (zero-JS default, fast mobile load)                                                                                             | Astro 7                                                          |
+| `@parvis/admin`             | Parish CMS administration panel                                                                                                                       | TanStack Start, React 19                                         |
+| `@parvis/docs`              | Documentation & self-hosting site (`parviscms.org`)                                                                                                   | Astro Starlight                                                  |
+| `infra/` + `alchemy.run.ts` | Modular Cloudflare infrastructure-as-code (D1, R2, KV, Site, Admin)                                                                                   | Alchemy (`alchemy.run`)                                          |
+
+## Core Domain Conventions
+
+- **Prefixed Crockford base32 IDs (`drizzle/id.ts`):** Every mutable entity gets a 30-character Web Crypto nanoid (`scr_...`, `bul_...`, `grp_...`, `med_...`), while append-only records like `media_tombstones` (`mtb_...`) use ULIDs.
+- **Soft deletes & R2 tombstones:** Content tables include `deleted_at` via shared `timestamps`; public queries filter `deleted_at IS NULL`, and deleting bulletins or media enqueues a tombstone so R2 objects are swept safely.
+- **Explicit `Actor` authorization (`actor.ts`):** Domain writes `yield* Actor` and enforce `parish_admin`, `parish_editor`, or scoped `group_leader` roles right beside the database mutation.
 
 ## Self-Hosted D1 vs. Hosted Turso (`parvis.church`)
 
-Parvis maintains **100% feature parity** between self-hosted and hosted deployments through a single `TenantResolver` seam in `@parvis/core`:
+Parvis maintains **100% feature parity** between self-hosted and hosted deployments through the `TenantResolver` and `ParvisDb` Effect services:
 
-- **Self-hosted (default):** Uses a single Cloudflare **D1** binding provisioned by `alchemy.run.ts`.
+- **Self-hosted (default):** Uses a single Cloudflare **D1** binding provisioned by `infra/database.ts`.
 - **Hosted platform (`parvis.church`):** Uses **Turso (libSQL)** with one isolated SQLite database per parish resolved dynamically from the incoming `Host` header — zero redeploys when onboarding a new parish, and one-click SQLite export if a parish ever chooses to self-host.

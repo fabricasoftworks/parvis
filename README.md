@@ -14,11 +14,23 @@ Parvis gives parishes a fast, dignified, always-accurate online presence — mak
 
 ```text
 parvis/
-├── alchemy.run.ts          # Single-stack Alchemy IaC (Cloudflare D1, R2, KV, Site, Admin)
+├── alchemy.run.ts          # Single-stack Alchemy composition entrypoint
+├── infra/                  # Modular Cloudflare resources (database, storage, site, admin)
+├── vite.config.ts          # Vite+ (vp) fmt, type-aware Oxlint + @effect/tsgo strict rules, vp run ci
+├── .vite-hooks/pre-push    # Runs `vp run ci` before every push
 ├── packages/
-│   ├── core/               # @parvis/core — Drizzle SQLite schema (D1 + Turso),
-│   │                       #   liturgical calendar & schedule override resolver,
-│   │                       #   TenantResolver seam, Better Auth (magic link + password)
+│   ├── core/               # @parvis/core — Vertical Effect v4 domain modules
+│   │   └── src/
+│   │       ├── actor.ts    # Effect Actor service (Public, ParishAdmin, ParishEditor, GroupLeader, System)
+│   │       ├── drizzle/    # Prefixed Crockford base32 IDs, soft-delete timestamps, ParvisDb (D1 + Turso)
+│   │       ├── parish/     # Parish profile, clergy/staff, snapshot composition
+│   │       ├── schedule/   # Mass/Confession/Adoration rules, Holy Day overrides, liturgical calendar
+│   │       ├── bulletin/   # First-class weekly bulletins + R2 tombstone enqueue
+│   │       ├── media/      # MediaStorage Effect service (R2 / memory) + tombstone sweeper
+│   │       ├── group/      # Ministries & sub-site-ready parish groups
+│   │       ├── content/    # Announcements & pages (parish-wide or group-scoped)
+│   │       ├── auth/       # Better Auth (magic link + optional password)
+│   │       └── tenant/     # TenantResolver seam (single-parish D1 + multi-tenant Turso)
 │   └── ui/                 # @parvis/ui — Shared liturgical tokens + @ui-sdk/react components
 └── apps/
     ├── site/               # @parvis/site — Astro 7 public parish website
@@ -31,11 +43,8 @@ parvis/
 ```bash
 pnpm install
 
-# Format, type-aware Oxlint + Effect LSP strict rules, and tsrs type-check in one pass
+# Unified CI pass: Oxfmt + type-aware Oxlint + @effect/tsgo strict rules + tsrs + infra tsc + tests
 pnpm check
-
-# Run unit & SQLite migration integration tests
-pnpm test
 
 # Start individual apps locally (uses realistic St. Joseph Parish demo data out of the box)
 pnpm dev:site    # http://localhost:4321
@@ -49,7 +58,7 @@ pnpm alchemy:deploy
 
 ## Database & Migrations
 
-`@parvis/core` uses a single **Drizzle ORM SQLite** schema shared across:
+`@parvis/core` uses co-located `*.sql.ts` Drizzle SQLite tables with soft deletes (`deleted_at`), SQLite `CHECK` constraints, and prefixed Crockford base32 IDs shared across:
 
 - **Cloudflare D1** (self-hosted primary)
 - **Turso / libSQL** (multi-tenant `parvis.church` hosted platform)

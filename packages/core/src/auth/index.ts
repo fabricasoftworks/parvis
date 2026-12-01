@@ -1,8 +1,10 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins";
-import type { ParvisDatabase } from "../db/client.ts";
-import { schema } from "../db/schema.ts";
+import type { ParvisDatabase } from "../drizzle/client.ts";
+import { accounts, sessions, users, verifications } from "./auth.sql.ts";
+
+export { accounts, sessions, users, verifications, type User } from "./auth.sql.ts";
 
 export interface MagicLinkPayload {
   readonly email: string;
@@ -15,17 +17,12 @@ export interface CreateParvisAuthOptions {
   readonly baseURL: string;
   readonly secret: string;
   readonly trustedOrigins?: string[] | undefined;
-  /**
-   * Custom transactional email transport (e.g. Resend, Postmark, Cloudflare Email).
-   * Defaults to logging the magic link URL to the server console for local dev.
-   */
   readonly sendMagicLink?: ((payload: MagicLinkPayload) => Promise<void>) | undefined;
 }
 
 /**
  * Create a Better Auth instance bound to a parish's SQLite database (D1 or Turso).
- * Supports passwordless email magic links (recommended for parish staff) plus
- * optional email/password sign-in.
+ * Supports passwordless email magic links plus optional email/password sign-in.
  */
 export function createParvisAuth(options: CreateParvisAuthOptions) {
   return betterAuth({
@@ -36,10 +33,10 @@ export function createParvisAuth(options: CreateParvisAuthOptions) {
     database: drizzleAdapter(options.db, {
       provider: "sqlite",
       schema: {
-        user: schema.users,
-        session: schema.sessions,
-        account: schema.accounts,
-        verification: schema.verifications,
+        user: users,
+        session: sessions,
+        account: accounts,
+        verification: verifications,
       },
     }),
     emailAndPassword: {
@@ -57,13 +54,12 @@ export function createParvisAuth(options: CreateParvisAuthOptions) {
     },
     plugins: [
       magicLink({
-        expiresIn: 60 * 15, // 15 minutes
+        expiresIn: 60 * 15,
         sendMagicLink: async ({ email, token, url }) => {
           if (options.sendMagicLink !== undefined) {
             await options.sendMagicLink({ email, token, url });
             return;
           }
-          // Safe local development fallback
           console.info(`[Parvis Auth] Magic link for ${email}: ${url} (token: ${token})`);
         },
       }),

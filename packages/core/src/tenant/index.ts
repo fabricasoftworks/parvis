@@ -7,16 +7,9 @@ import {
   createTursoDb,
   type ParvisDatabase,
   type TursoConnectionConfig,
-} from "../db/client.ts";
+} from "../drizzle/client.ts";
 import { TenantNotFoundError } from "../errors.ts";
 
-/**
- * Resolved per-request parish context.
- *
- * Self-hosted parishes use a single Cloudflare D1 binding (or single Turso DB).
- * The parvis.church hosted control plane plugs in a multi-tenant resolver that
- * maps the incoming request Host header to an isolated Turso database and R2 prefix.
- */
 export interface TenantContext {
   readonly parishId: string;
   readonly hostname: string;
@@ -55,11 +48,8 @@ export interface HostedTenantRecord {
  * Effect v4 service resolving the active parish tenant for an HTTP request.
  */
 export class TenantResolver extends Context.Service<TenantResolver, TenantResolverShape>()(
-  "@parvis/core/tenant/resolver/TenantResolver",
+  "@parvis/core/tenant/TenantResolver",
 ) {
-  /**
-   * Default open-source self-hosting resolver backed by a single Cloudflare D1 binding.
-   */
   static layerSingleParishD1 = (config: SingleParishD1Config): Layer.Layer<TenantResolver> =>
     Layer.sync(TenantResolver, () => {
       const db = createD1Db(config.d1);
@@ -75,9 +65,6 @@ export class TenantResolver extends Context.Service<TenantResolver, TenantResolv
       };
     });
 
-  /**
-   * Single-parish resolver backed by a Turso / libSQL database.
-   */
   static layerSingleParishTurso = (config: SingleParishTursoConfig): Layer.Layer<TenantResolver> =>
     Layer.sync(TenantResolver, () => {
       const db = createTursoDb(config.turso);
@@ -93,9 +80,6 @@ export class TenantResolver extends Context.Service<TenantResolver, TenantResolv
       };
     });
 
-  /**
-   * Multi-tenant Turso resolver seam for hosted control planes (e.g. parvis.church).
-   */
   static layerMultiTenantTurso = (
     lookupByHost: (hostname: string) => Effect.Effect<Option.Option<HostedTenantRecord>>,
   ): Layer.Layer<TenantResolver> =>

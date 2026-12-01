@@ -53,7 +53,13 @@ export default defineConfig({
       // Soundness & strict TypeScript discipline
       "typescript/no-explicit-any": "error",
       "typescript/no-non-null-assertion": "error",
-      "typescript/switch-exhaustiveness-check": "error",
+      "typescript/no-unnecessary-type-assertion": "error",
+      "typescript/prefer-ts-expect-error": "error",
+      "typescript/prefer-nullish-coalescing": ["error", { ignorePrimitives: { boolean: true } }],
+      "typescript/switch-exhaustiveness-check": [
+        "error",
+        { allowDefaultCaseForExhaustiveSwitch: false, requireDefaultForNonUnion: true },
+      ],
       "typescript/no-floating-promises": "error",
       "typescript/no-misused-promises": "error",
       "typescript/no-unnecessary-condition": "error",
@@ -115,5 +121,17 @@ export default defineConfig({
         },
       },
     ],
+  },
+  // `vp run ci`: unified static check + infra typecheck + test pipeline (also run by .vite-hooks/pre-push)
+  run: {
+    tasks: {
+      ci: {
+        command: [
+          "effect-tsgo vp check --deny-warnings",
+          "effect-tsgo tsc --noEmit",
+          "vp test run --root packages/core",
+        ],
+      },
+    },
   },
 });

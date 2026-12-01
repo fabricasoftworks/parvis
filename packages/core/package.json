@@ -3,35 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
-    ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
-    },
-    "./schema": {
-      "types": "./src/db/schema.ts",
-      "default": "./src/db/schema.ts"
-    },
-    "./db": {
-      "types": "./src/db/client.ts",
-      "default": "./src/db/client.ts"
-    },
-    "./auth": {
-      "types": "./src/auth/index.ts",
-      "default": "./src/auth/index.ts"
-    },
-    "./liturgy": {
-      "types": "./src/liturgy/schedule.ts",
-      "default": "./src/liturgy/schedule.ts"
-    },
-    "./tenant": {
-      "types": "./src/tenant/resolver.ts",
-      "default": "./src/tenant/resolver.ts"
-    },
-    "./seed": {
-      "types": "./src/seed.ts",
-      "default": "./src/seed.ts"
-    }
+    "./actor": "./src/actor.ts",
+    "./errors": "./src/errors.ts",
+    "./seed": "./src/seed.ts",
+    "./drizzle": "./src/drizzle/index.ts",
+    "./drizzle/*": "./src/drizzle/*.ts",
+    "./tenant": "./src/tenant/index.ts",
+    "./parish": "./src/parish/index.ts",
+    "./schedule": "./src/schedule/index.ts",
+    "./schedule/*": "./src/schedule/*.ts",
+    "./bulletin": "./src/bulletin/index.ts",
+    "./media": "./src/media/index.ts",
+    "./group": "./src/group/index.ts",
+    "./content": "./src/content/index.ts",
+    "./auth": "./src/auth/index.ts",
+    "./*": "./src/*.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",
@@ -44,7 +32,8 @@
     "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
     "effect": "^4.1.7",
-    "zod": "^4.6.7"
+    "nanoid": "^5.1.5",
+    "ulid": "^3.0.2"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261129.1",
