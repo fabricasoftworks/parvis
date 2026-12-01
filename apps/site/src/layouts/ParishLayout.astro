@@ -1,0 +1,154 @@
+---
+import "../styles/global.css";
+import type { LiturgicalDayInfo, ParishProfile } from "@parvis/core";
+
+interface Props {
+  title: string;
+  profile: ParishProfile;
+  liturgy: LiturgicalDayInfo;
+  currentPath?: string;
+}
+
+const { title, profile, liturgy, currentPath = "/" } = Astro.props;
+const liturgicalAttr = profile.liturgicalThemeAuto ? liturgy.color : undefined;
+
+const navLinks = [
+  { href: "/", label: "Home" },
+  { href: "/mass-times", label: "Mass & Confession" },
+  { href: "/bulletins", label: "Bulletins" },
+];
+---
+
+<!doctype html>
+<html lang="en" data-liturgical-color={liturgicalAttr}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · {profile.name}</title>
+    <meta
+      name="description"
+      content={profile.tagline ?? `Official parish website for ${profile.name}`}
+    />
+  </head>
+  <body class="min-h-screen flex flex-col bg-[var(--parvis-bg)] text-[var(--parvis-ink)]">
+    <!-- Liturgical Ribbon -->
+    <div class="border-b border-[var(--parvis-border)] bg-[var(--parvis-accent-soft)]">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-[var(--parvis-accent)]">
+        <div class="flex items-center gap-2 font-medium">
+          <span
+            class="inline-block h-2 w-2 rounded-full bg-[var(--parvis-accent)]"
+            aria-hidden="true"
+          />
+          <span>{liturgy.seasonLabel}</span>
+          {liturgy.observance && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{liturgy.observance}</span>
+            </>
+          )}
+        </div>
+        {profile.phone && (
+          <a
+            href={`tel:${profile.phone}`}
+            class="font-medium underline-offset-2 hover:underline"
+          >
+            Parish Office: {profile.phone}
+          </a>
+        )}
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <header class="border-b border-[var(--parvis-border)] bg-[var(--parvis-surface)]">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+        <a href="/" class="group">
+          <p class="font-serif-display text-xl font-semibold tracking-tight text-[var(--parvis-ink)] group-hover:text-[var(--parvis-accent)] transition-colors">
+            {profile.name}
+          </p>
+          {profile.diocese && (
+            <p class="text-xs text-[var(--parvis-ink-muted)]">{profile.diocese}</p>
+          )}
+        </a>
+
+        <nav aria-label="Primary" class="flex flex-wrap items-center gap-1 sm:gap-2">
+          {navLinks.map((link) => {
+            const active = currentPath === link.href;
+            return (
+              <a
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                class:list={[
+                  "rounded-[var(--parvis-radius-sm)] px-3 py-1.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-[var(--parvis-accent-soft)] text-[var(--parvis-accent)]"
+                    : "text-[var(--parvis-ink-muted)] hover:bg-[var(--parvis-surface-subtle)] hover:text-[var(--parvis-ink)]",
+                ]}
+              >
+                {link.label}
+              </a>
+            );
+          })}
+          {profile.givingUrl && (
+            <a
+              href={profile.givingUrl}
+              target="_blank"
+              rel="noreferrer"
+              class="ml-1 rounded-[var(--parvis-radius-sm)] bg-[var(--parvis-accent)] px-3.5 py-1.5 text-sm font-medium text-[var(--parvis-accent-ink)] hover:opacity-92 transition-opacity"
+            >
+              Give Online
+            </a>
+          )}
+        </nav>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-10">
+      <slot />
+    </main>
+
+    <footer class="mt-16 border-t border-[var(--parvis-border)] bg-[var(--parvis-surface)]">
+      <div class="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:grid-cols-3 text-sm">
+        <div>
+          <p class="font-serif-display text-base font-semibold text-[var(--parvis-ink)]">
+            {profile.name}
+          </p>
+          <p class="mt-2 text-[var(--parvis-ink-muted)]">
+            {profile.addressLine1}
+            <br />
+            {profile.city}, {profile.stateProvince} {profile.postalCode}
+          </p>
+        </div>
+        <div>
+          <p class="font-semibold text-[var(--parvis-ink)]">Parish Office</p>
+          {profile.officeHours && (
+            <p class="mt-2 text-[var(--parvis-ink-muted)]">{profile.officeHours}</p>
+          )}
+          {profile.email && (
+            <p class="mt-1">
+              <a
+                href={`mailto:${profile.email}`}
+                class="text-[var(--parvis-accent)] hover:underline"
+              >
+                {profile.email}
+              </a>
+            </p>
+          )}
+        </div>
+        <div class="sm:text-right">
+          <p class="text-xs text-[var(--parvis-ink-subtle)]">
+            Powered by{" "}
+            <a
+              href="https://parviscms.org"
+              class="font-medium text-[var(--parvis-ink-muted)] hover:underline"
+            >
+              Parvis CMS
+            </a>
+          </p>
+          <p class="mt-1 text-xs text-[var(--parvis-ink-subtle)]">
+            Open-source software for Catholic parishes.
+          </p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,294 @@
+---
+import {
+  DAY_NAMES,
+  formatTime12Hour,
+  resolveEffectiveSchedule,
+} from "@parvis/core";
+import ParishLayout from "../layouts/ParishLayout.astro";
+import { loadParishContext } from "../lib/parish.ts";
+
+const { snapshot, todayIso, liturgy } = await loadParishContext(Astro.request);
+const { profile, scheduleRules, scheduleOverrides, bulletins, announcements, groups, clergyStaff } =
+  snapshot;
+
+const todaySchedule = resolveEffectiveSchedule(
+  todayIso,
+  scheduleRules,
+  scheduleOverrides,
+);
+
+const sundayMasses = scheduleRules.filter(
+  (r) => r.type === "mass" && (r.dayOfWeek === 0 || (r.dayOfWeek === 6 && r.isVigil)),
+);
+const confessions = scheduleRules.filter((r) => r.type === "confession");
+const latestBulletin = bulletins[0];
+const pinnedAlerts = announcements.filter(
+  (a) => a.level === "urgent" || a.level === "important",
+);
+---
+
+<ParishLayout
+  title="Welcome"
+  profile={profile}
+  liturgy={liturgy}
+  currentPath="/"
+>
+  {/* Urgent / Important Parish Alerts */}
+  {pinnedAlerts.length > 0 && (
+    <section aria-label="Parish notices" class="mb-8 space-y-3">
+      {pinnedAlerts.map((alert) => (
+        <div
+          class:list={[
+            "rounded-[var(--parvis-radius-md)] border px-5 py-4",
+            alert.level === "urgent"
+              ? "border-[#e6b3b3] bg-[var(--parvis-liturgy-red-soft)] text-[var(--parvis-liturgy-red)]"
+              : "border-[var(--parvis-border-strong)] bg-[var(--parvis-accent-soft)] text-[var(--parvis-ink)]",
+          ]}
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold">{alert.title}</p>
+              <p class="mt-1 text-sm opacity-90">{alert.body}</p>
+            </div>
+            {alert.ctaUrl && alert.ctaLabel && (
+              <a
+                href={alert.ctaUrl}
+                class="shrink-0 rounded-[var(--parvis-radius-sm)] bg-[var(--parvis-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--parvis-ink)] border border-[var(--parvis-border-strong)] hover:bg-[var(--parvis-surface-subtle)]"
+              >
+                {alert.ctaLabel}
+              </a>
+            )}
+          </div>
+        </div>
+      ))}
+    </section>
+  )}
+
+  {/* Hero + Essential Mass & Confession Info Above the Fold */}
+  <section class="grid gap-6 lg:grid-cols-12">
+    <div class="lg:col-span-7 flex flex-col justify-between rounded-[var(--parvis-radius-lg)] border border-[var(--parvis-border)] bg-[var(--parvis-surface)] p-7 sm:p-9">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-[var(--parvis-accent)]">
+          Welcome to {profile.name}
+        </p>
+        <h1 class="mt-3 font-serif-display text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--parvis-ink)] leading-tight">
+          {profile.tagline ?? "Join us for the Holy Sacrifice of the Mass"}
+        </h1>
+        <p class="mt-4 text-base text-[var(--parvis-ink-muted)] leading-relaxed">
+          {profile.addressLine1}, {profile.city}, {profile.stateProvince}{" "}
+          {profile.postalCode}
+          {profile.pastorName ? ` · Pastor: ${profile.pastorName}` : ""}
+        </p>
+      </div>
+
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a
+          href="/mass-times"
+          class="rounded-[var(--parvis-radius-sm)] bg-[var(--parvis-accent)] px-4 py-2.5 text-sm font-medium text-[var(--parvis-accent-ink)] hover:opacity-92"
+        >
+          Full Mass &amp; Confession Schedule
+        </a>
+        {latestBulletin && (
+          <a
+            href="/bulletins"
+            class="rounded-[var(--parvis-radius-sm)] border border-[var(--parvis-border-strong)] bg-[var(--parvis-surface)] px-4 py-2.5 text-sm font-medium text-[var(--parvis-ink)] hover:bg-[var(--parvis-surface-subtle)]"
+          >
+            Read This Week&apos;s Bulletin
+          </a>
+        )}
+      </div>
+    </div>
+
+    {/* Quick Sacramental Times Card */}
+    <aside class="lg:col-span-5 rounded-[var(--parvis-radius-lg)] border border-[var(--parvis-border)] bg-[var(--parvis-surface)] p-6">
+      <div class="flex items-center justify-between border-b border-[var(--parvis-border)] pb-3">
+        <h2 class="font-serif-display text-xl font-semibold">
+          Mass &amp; Confession
+        </h2>
+        <span class="text-xs font-medium text-[var(--parvis-ink-subtle)]">
+          Today ({todayIso})
+        </span>
+      </div>
+
+      {todaySchedule.length > 0 && (
+        <div class="mt-4">
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--parvis-accent)]">
+            Today at the Parish
+          </p>
+          <ul class="mt-2 space-y-2">
+            {todaySchedule.map((entry) => (
+              <li class="flex items-baseline justify-between gap-2 text-sm">
+                <span class:list={[entry.status === "cancelled" && "line-through opacity-60"]}>
+                  <strong>{formatTime12Hour(entry.startTime)}</strong>
+                  {entry.endTime ? `–${formatTime12Hour(entry.endTime)}` : ""} ·{" "}
+                  {entry.title}
+                </span>
+                <span class="text-xs text-[var(--parvis-ink-subtle)]">
+                  {entry.location}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div class="mt-5 border-t border-[var(--parvis-border)] pt-4">
+        <p class="text-xs font-semibold uppercase tracking-wider text-[var(--parvis-ink-muted)]">
+          Sunday Masses
+        </p>
+        <ul class="mt-2 space-y-1.5 text-sm">
+          {sundayMasses.map((rule) => (
+            <li class="flex items-center justify-between gap-2">
+              <span>
+                <strong class="font-semibold">
+                  {DAY_NAMES[rule.dayOfWeek]} {formatTime12Hour(rule.startTime)}
+                </strong>{" "}
+                <span class="text-[var(--parvis-ink-muted)]">
+                  ({rule.language})
+                </span>
+              </span>
+              {rule.isVigil && (
+                <span class="rounded-full bg-[var(--parvis-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--parvis-ink-muted)]">
+                  Vigil
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="mt-5 border-t border-[var(--parvis-border)] pt-4">
+        <p class="text-xs font-semibold uppercase tracking-wider text-[var(--parvis-ink-muted)]">
+          Confessions
+        </p>
+        <ul class="mt-2 space-y-1.5 text-sm">
+          {confessions.map((rule) => (
+            <li class="flex items-center justify-between gap-2">
+              <span>
+                <strong>{DAY_NAMES[rule.dayOfWeek]}</strong>{" "}
+                {formatTime12Hour(rule.startTime)}
+                {rule.endTime ? ` – ${formatTime12Hour(rule.endTime)}` : ""}
+              </span>
+              <span class="text-xs text-[var(--parvis-ink-subtle)]">
+                {rule.location}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  </section>
+
+  {/* Weekly Bulletin + Ministries */}
+  <section class="mt-12 grid gap-8 lg:grid-cols-12">
+    <div class="lg:col-span-5">
+      <div class="flex items-baseline justify-between">
+        <h2 class="font-serif-display text-2xl font-semibold">
+          Weekly Bulletin
+        </h2>
+        <a
+          href="/bulletins"
+          class="text-xs font-medium text-[var(--parvis-accent)] hover:underline"
+        >
+          Archive →
+        </a>
+      </div>
+      {latestBulletin ? (
+        <article class="mt-4 rounded-[var(--parvis-radius-md)] border border-[var(--parvis-border)] bg-[var(--parvis-surface)] p-6">
+          <p class="text-xs font-medium uppercase tracking-wider text-[var(--parvis-ink-subtle)]">
+            Sunday, {latestBulletin.publishedForDate}
+          </p>
+          <h3 class="mt-1 font-serif-display text-xl font-semibold">
+            {latestBulletin.title}
+          </h3>
+          {latestBulletin.summary && (
+            <p class="mt-2 text-sm text-[var(--parvis-ink-muted)] leading-relaxed">
+              {latestBulletin.summary}
+            </p>
+          )}
+          <a
+            href={latestBulletin.fileUrl}
+            class="mt-4 inline-flex items-center gap-1.5 rounded-[var(--parvis-radius-sm)] border border-[var(--parvis-border-strong)] px-3.5 py-2 text-xs font-semibold text-[var(--parvis-ink)] hover:bg-[var(--parvis-surface-subtle)]"
+          >
+            Download Bulletin (PDF)
+          </a>
+        </article>
+      ) : (
+        <p class="mt-4 text-sm text-[var(--parvis-ink-muted)]">
+          No bulletins published yet.
+        </p>
+      )}
+    </div>
+
+    <div class="lg:col-span-7">
+      <h2 class="font-serif-display text-2xl font-semibold">
+        Parish Groups &amp; Ministries
+      </h2>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        {groups.map((group) => (
+          <a
+            href={`/groups/${group.slug}`}
+            class="group rounded-[var(--parvis-radius-md)] border border-[var(--parvis-border)] bg-[var(--parvis-surface)] p-5 hover:border-[var(--parvis-accent)] transition-colors"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-serif-display text-lg font-semibold group-hover:text-[var(--parvis-accent)]">
+                {group.name}
+              </h3>
+              {group.subsiteEnabled && (
+                <span class="rounded-full bg-[var(--parvis-accent-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--parvis-accent)]">
+                  Hub
+                </span>
+              )}
+            </div>
+            {group.summary && (
+              <p class="mt-2 text-sm text-[var(--parvis-ink-muted)] line-clamp-2">
+                {group.summary}
+              </p>
+            )}
+            {group.meetingSchedule && (
+              <p class="mt-3 text-xs font-medium text-[var(--parvis-ink-subtle)]">
+                {group.meetingSchedule}
+              </p>
+            )}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {/* Clergy & Staff */}
+  {clergyStaff.length > 0 && (
+    <section class="mt-14">
+      <h2 class="font-serif-display text-2xl font-semibold">
+        Clergy &amp; Parish Staff
+      </h2>
+      <div class="mt-4 grid gap-4 sm:grid-cols-3">
+        {clergyStaff.map((person) => (
+          <div class="rounded-[var(--parvis-radius-md)] border border-[var(--parvis-border)] bg-[var(--parvis-surface)] p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-[var(--parvis-accent)]">
+              {person.roleTitle}
+            </p>
+            <h3 class="mt-1 font-serif-display text-lg font-semibold">
+              {person.name}
+            </h3>
+            {person.bio && (
+              <p class="mt-2 text-sm text-[var(--parvis-ink-muted)]">
+                {person.bio}
+              </p>
+            )}
+            {person.email && (
+              <p class="mt-3 text-xs">
+                <a
+                  href={`mailto:${person.email}`}
+                  class="text-[var(--parvis-accent)] hover:underline"
+                >
+                  {person.email}
+                </a>
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+</ParishLayout>

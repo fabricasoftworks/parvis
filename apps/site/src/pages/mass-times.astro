@@ -1,0 +1,124 @@
+---
+import {
+  DAY_NAMES,
+  addDays,
+  formatTime12Hour,
+  getLiturgicalDayInfo,
+  resolveEffectiveSchedule,
+} from "@parvis/core";
+import ParishLayout from "../layouts/ParishLayout.astro";
+import { loadParishContext } from "../lib/parish.ts";
+
+const { snapshot, todayIso, liturgy } = await loadParishContext(Astro.request);
+const { profile, scheduleRules, scheduleOverrides } = snapshot;
+
+const nextSevenDays = Array.from({ length: 7 }, (_, offset) => {
+  const date = addDays(todayIso, offset);
+  return {
+    date,
+    liturgy: getLiturgicalDayInfo(date),
+    entries: resolveEffectiveSchedule(date, scheduleRules, scheduleOverrides),
+  };
+});
+
+const upcomingOverrides = scheduleOverrides.filter((o) => o.date >= todayIso);
+---
+
+<ParishLayout
+  title="Mass & Confession Times"
+  profile={profile}
+  liturgy={liturgy}
+  currentPath="/mass-times"
+>
+  <header class="border-b border-[var(--parvis-border)] pb-6">
+    <p class="text-xs font-semibold uppercase tracking-widest text-[var(--parvis-accent)]">
+      Sacramental Schedule
+    </p>
+    <h1 class="mt-2 font-serif-display text-3xl sm:text-4xl font-semibold">
+      Mass, Confession &amp; Adoration
+    </h1>
+    <p class="mt-2 max-w-2xl text-sm text-[var(--parvis-ink-muted)]">
+      Always up to date with Holy Days of Obligation and special parish schedule changes.
+    </p>
+  </header>
+
+  {upcomingOverrides.length > 0 && (
+    <section class="mt-8 rounded-[var(--parvis-radius-md)] border border-[var(--parvis-border-strong)] bg-[var(--parvis-accent-soft)] p-6">
+      <h2 class="font-serif-display text-xl font-semibold text-[var(--parvis-accent)]">
+        Upcoming Holy Days &amp; Special Schedule Changes
+      </h2>
+      <ul class="mt-3 space-y-2 text-sm">
+        {upcomingOverrides.map((ovr) => (
+          <li class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--parvis-border)] pb-2 last:border-0 last:pb-0">
+            <div>
+              <strong>{ovr.date}</strong> · {ovr.title ?? ovr.type}
+              {ovr.startTime ? ` at ${formatTime12Hour(ovr.startTime)}` : ""}
+              <span class="ml-2 text-xs text-[var(--parvis-ink-muted)]">
+                ({ovr.reason})
+              </span>
+            </div>
+            <span class="text-xs font-medium uppercase tracking-wide text-[var(--parvis-accent)]">
+              {ovr.action}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <section class="mt-10">
+    <h2 class="font-serif-display text-2xl font-semibold">Next 7 Days</h2>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      {nextSevenDays.map((day) => {
+        const dow = new Date(`${day.date}T12:00:00Z`).getUTCDay();
+        return (
+          <div class="rounded-[var(--parvis-radius-md)] border border-[var(--parvis-border)] bg-[var(--parvis-surface)] p-5">
+            <div class="flex items-baseline justify-between gap-2 border-b border-[var(--parvis-border)] pb-2">
+              <h3 class="font-serif-display text-lg font-semibold">
+                {DAY_NAMES[dow]}
+              </h3>
+              <span class="text-xs text-[var(--parvis-ink-subtle)]">
+                {day.date}
+              </span>
+            </div>
+            {day.liturgy.observance && (
+              <p class="mt-2 text-xs font-medium text-[var(--parvis-accent)]">
+                {day.liturgy.observance}
+              </p>
+            )}
+            {day.entries.length === 0 ? (
+              <p class="mt-3 text-sm text-[var(--parvis-ink-subtle)]">
+                No scheduled liturgies today.
+              </p>
+            ) : (
+              <ul class="mt-3 space-y-2 text-sm">
+                {day.entries.map((entry) => (
+                  <li class="flex items-start justify-between gap-3">
+                    <div>
+                      <p class:list={[entry.status === "cancelled" && "line-through opacity-60"]}>
+                        <strong>{formatTime12Hour(entry.startTime)}</strong>
+                        {entry.endTime ? `–${formatTime12Hour(entry.endTime)}` : ""}{" "}
+                        · {entry.title}
+                      </p>
+                      <p class="text-xs text-[var(--parvis-ink-muted)]">
+                        {entry.location} · {entry.language}
+                      </p>
+                      {entry.overrideReason && (
+                        <p class="text-xs font-medium text-[var(--parvis-accent)]">
+                          {entry.overrideReason}
+                        </p>
+                      )}
+                    </div>
+                    <span class="rounded bg-[var(--parvis-surface-subtle)] px-2 py-0.5 text-[11px] uppercase text-[var(--parvis-ink-muted)]">
+                      {entry.type}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  </section>
+</ParishLayout>

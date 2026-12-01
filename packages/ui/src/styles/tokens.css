@@ -1,0 +1,65 @@
+/* =============================================================================
+ * Parvis Design Tokens — Shared across Public Parish Sites & CMS Admin
+ * Warm limestone/parchment surfaces with liturgical accent color support.
+ * ============================================================================= */
+
+:root {
+  --parvis-bg: #faf8f4;
+  --parvis-surface: #ffffff;
+  --parvis-surface-subtle: #f3efe6;
+  --parvis-border: #e5dfd2;
+  --parvis-border-strong: #cfc6b4;
+
+  --parvis-ink: #1e1b18;
+  --parvis-ink-muted: #5c554c;
+  --parvis-ink-subtle: #7d756a;
+
+  /* Default accent (gold-bronze cathedral accent) */
+  --parvis-accent: #7c4d25;
+  --parvis-accent-soft: #f5ece2;
+  --parvis-accent-ink: #ffffff;
+
+  /* Liturgical season palette */
+  --parvis-liturgy-violet: #5b3b7c;
+  --parvis-liturgy-violet-soft: #f2ecf8;
+  --parvis-liturgy-white: #9a7428;
+  --parvis-liturgy-white-soft: #fbf5e6;
+  --parvis-liturgy-green: #2c6244;
+  --parvis-liturgy-green-soft: #eaf4ee;
+  --parvis-liturgy-red: #9c2b2b;
+  --parvis-liturgy-red-soft: #fbeaea;
+  --parvis-liturgy-rose: #a85073;
+  --parvis-liturgy-rose-soft: #faeef3;
+
+  --parvis-font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --parvis-font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --parvis-radius-sm: 0.375rem;
+  --parvis-radius-md: 0.625rem;
+  --parvis-radius-lg: 1rem;
+}
+
+[data-liturgical-color="violet"] {
+  --parvis-accent: var(--parvis-liturgy-violet);
+  --parvis-accent-soft: var(--parvis-liturgy-violet-soft);
+}
+
+[data-liturgical-color="white"] {
+  --parvis-accent: var(--parvis-liturgy-white);
+  --parvis-accent-soft: var(--parvis-liturgy-white-soft);
+}
+
+[data-liturgical-color="green"] {
+  --parvis-accent: var(--parvis-liturgy-green);
+  --parvis-accent-soft: var(--parvis-liturgy-green-soft);
+}
+
+[data-liturgical-color="red"] {
+  --parvis-accent: var(--parvis-liturgy-red);
+  --parvis-accent-soft: var(--parvis-liturgy-red-soft);
+}
+
+[data-liturgical-color="rose"] {
+  --parvis-accent: var(--parvis-liturgy-rose);
+  --parvis-accent-soft: var(--parvis-liturgy-rose-soft);
+}

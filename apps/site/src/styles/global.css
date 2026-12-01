@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "@parvis/ui/tokens.css";
+
+html {
+  background-color: var(--parvis-bg);
+  color: var(--parvis-ink);
+  font-family: var(--parvis-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-serif-display {
+  font-family: var(--parvis-font-serif);
+}

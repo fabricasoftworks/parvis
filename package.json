@@ -1,0 +1,41 @@
+{
+  "name": "parvis",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:site": "pnpm --filter @parvis/site dev",
+    "dev:admin": "pnpm --filter @parvis/admin dev",
+    "dev:docs": "pnpm --filter @parvis/docs dev",
+    "build": "pnpm --filter @parvis/core build && pnpm --filter @parvis/ui build && pnpm --filter @parvis/site build && pnpm --filter @parvis/admin build && pnpm --filter @parvis/docs build",
+    "check": "effect-tsgo vp check --deny-warnings",
+    "check:fix": "effect-tsgo vp check --fix",
+    "lint": "effect-tsgo vp lint --deny-warnings",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "typecheck": "effect-tsgo tsc --noEmit && pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:generate": "pnpm --filter @parvis/core db:generate",
+    "alchemy:dev": "alchemy dev",
+    "alchemy:plan": "alchemy plan",
+    "alchemy:deploy": "alchemy deploy",
+    "alchemy:destroy": "alchemy destroy"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@effect/platform-bun": "^4.1.7",
+    "@effect/platform-node": "^4.1.7",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "^4.1.7"
+  },
+  "devDependencies": {
+    "@alchemy.run/frontend-frameworks": "2.0.0-beta.87",
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@effect/tsgo": "^0.74.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vite-plus": "^1.8.0"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

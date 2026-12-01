@@ -1,0 +1,57 @@
+---
+import ParishLayout from "../layouts/ParishLayout.astro";
+import { loadParishContext } from "../lib/parish.ts";
+
+const { snapshot, liturgy } = await loadParishContext(Astro.request);
+const { profile, bulletins } = snapshot;
+
+function formatBytes(bytes: number | null): string {
+  if (!bytes) return "PDF";
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB PDF`;
+}
+---
+
+<ParishLayout
+  title="Weekly Bulletins"
+  profile={profile}
+  liturgy={liturgy}
+  currentPath="/bulletins"
+>
+  <header class="border-b border-[var(--parvis-border)] pb-6">
+    <p class="text-xs font-semibold uppercase tracking-widest text-[var(--parvis-accent)]">
+      Parish Publications
+    </p>
+    <h1 class="mt-2 font-serif-display text-3xl sm:text-4xl font-semibold">
+      Weekly Bulletins
+    </h1>
+    <p class="mt-2 text-sm text-[var(--parvis-ink-muted)]">
+      Read or download current and past Sunday bulletins, hosted on zero-egress Cloudflare R2.
+    </p>
+  </header>
+
+  <div class="mt-8 space-y-4">
+    {bulletins.map((bulletin) => (
+      <article class="flex flex-wrap items-center justify-between gap-4 rounded-[var(--parvis-radius-md)] border border-[var(--parvis-border)] bg-[var(--parvis-surface)] p-6">
+        <div class="max-w-2xl">
+          <p class="text-xs font-medium uppercase tracking-wider text-[var(--parvis-ink-subtle)]">
+            {bulletin.publishedForDate}
+          </p>
+          <h2 class="mt-1 font-serif-display text-xl font-semibold">
+            {bulletin.title}
+          </h2>
+          {bulletin.summary && (
+            <p class="mt-2 text-sm text-[var(--parvis-ink-muted)]">
+              {bulletin.summary}
+            </p>
+          )}
+        </div>
+        <a
+          href={bulletin.fileUrl}
+          class="shrink-0 rounded-[var(--parvis-radius-sm)] bg-[var(--parvis-accent)] px-4 py-2 text-xs font-semibold text-[var(--parvis-accent-ink)] hover:opacity-92"
+        >
+          Download ({formatBytes(bulletin.fileSizeBytes)})
+        </a>
+      </article>
+    ))}
+  </div>
+</ParishLayout>

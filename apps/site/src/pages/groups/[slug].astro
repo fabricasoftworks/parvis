@@ -1,0 +1,79 @@
+---
+import { getDemoParishSnapshot } from "@parvis/core";
+import ParishLayout from "../../layouts/ParishLayout.astro";
+import { loadParishContext } from "../../lib/parish.ts";
+
+export function getStaticPaths() {
+  return getDemoParishSnapshot().groups.map((group) => ({
+    params: { slug: group.slug },
+  }));
+}
+
+const { snapshot, liturgy } = await loadParishContext(Astro.request);
+const group = snapshot.groups.find((g) => g.slug === Astro.params.slug);
+
+if (!group) {
+  return Astro.redirect("/");
+}
+---
+
+<ParishLayout
+  title={group.name}
+  profile={snapshot.profile}
+  liturgy={liturgy}
+  currentPath={`/groups/${group.slug}`}
+>
+  <a
+    href="/"
+    class="text-xs font-medium text-[var(--parvis-accent)] hover:underline"
+  >
+    ← Back to {snapshot.profile.name}
+  </a>
+
+  <article class="mt-4 rounded-[var(--parvis-radius-lg)] border border-[var(--parvis-border)] bg-[var(--parvis-surface)] p-7 sm:p-10">
+    <p class="text-xs font-semibold uppercase tracking-widest text-[var(--parvis-accent)]">
+      Parish Ministry · {group.category.replace("_", " ")}
+    </p>
+    <h1 class="mt-2 font-serif-display text-3xl sm:text-4xl font-semibold">
+      {group.name}
+    </h1>
+    {group.summary && (
+      <p class="mt-3 text-base text-[var(--parvis-ink-muted)] leading-relaxed">
+        {group.summary}
+      </p>
+    )}
+
+    <div class="mt-6 grid gap-4 border-y border-[var(--parvis-border)] py-5 sm:grid-cols-2 text-sm">
+      {group.meetingSchedule && (
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--parvis-ink-subtle)]">
+            When &amp; Where
+          </p>
+          <p class="mt-1 font-medium">{group.meetingSchedule}</p>
+        </div>
+      )}
+      {group.contactName && (
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-[var(--parvis-ink-subtle)]">
+            Ministry Contact
+          </p>
+          <p class="mt-1 font-medium">{group.contactName}</p>
+          {group.contactEmail && (
+            <a
+              href={`mailto:${group.contactEmail}`}
+              class="text-xs text-[var(--parvis-accent)] hover:underline"
+            >
+              {group.contactEmail}
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+
+    {group.descriptionMarkdown && (
+      <div class="mt-6 text-sm leading-7 text-[var(--parvis-ink)]">
+        <p>{group.descriptionMarkdown}</p>
+      </div>
+    )}
+  </article>
+</ParishLayout>

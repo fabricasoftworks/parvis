@@ -1,0 +1,46 @@
+---
+title: Self-Hosting on Cloudflare
+description: Deploy a complete Parvis parish website and CMS admin to your own Cloudflare account using Alchemy.
+---
+
+Parvis CMS is designed so any Catholic parish can self-host for **free** (or pennies per month) on Cloudflare Workers, D1, and R2 using [Alchemy](https://alchemy.run).
+
+## Prerequisites
+
+- **pnpm 12+** and **Node.js 24+** (or **Bun**)
+- A free [Cloudflare account](https://dash.cloudflare.com)
+
+## 1. Clone and install
+
+```bash
+git clone https://github.com/fabricasoftworks/parvis.git
+cd parvis
+pnpm install
+```
+
+## 2. Connect your Cloudflare profile
+
+```bash
+pnpm alchemy profile edit --add Cloudflare
+```
+
+## 3. Configure secrets
+
+Copy `.env.example` to `.env` and set a strong `BETTER_AUTH_SECRET` (plus optional `RESEND_API_KEY` for passwordless magic link emails):
+
+```bash
+cp .env.example .env
+```
+
+## 4. Deploy with Alchemy
+
+```bash
+pnpm alchemy:deploy
+```
+
+Alchemy will automatically provision:
+
+1. A **Cloudflare D1** SQLite database with all Parvis migrations applied
+2. A **Cloudflare R2** bucket for zero-egress bulletin PDFs and parish media
+3. A **Cloudflare KV** namespace for edge caching and sessions
+4. Your **Astro** public parish site and **TanStack Start** admin panel
