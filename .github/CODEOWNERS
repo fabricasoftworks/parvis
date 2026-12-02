@@ -1,0 +1,15 @@
+# Security, CI, infrastructure, and governance boundaries.
+# Changes to these paths require explicit maintainer approval.
+/.github/ @ayatofrench
+/infra/ @ayatofrench
+/alchemy.run.ts @ayatofrench
+/pnpm-workspace.yaml @ayatofrench
+/vite.config.ts @ayatofrench
+/tsconfig.base.json @ayatofrench
+
+# Product intent, domain terminology, and contributor policies.
+/design/ @ayatofrench
+/TERMINOLOGY.md @ayatofrench
+/AGENTS.md @ayatofrench
+/AI_POLICY.md @ayatofrench
+/SECURITY.md @ayatofrench

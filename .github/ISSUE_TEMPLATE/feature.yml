@@ -1,0 +1,32 @@
+name: Feature Proposal
+description: Propose a new parish capability or architectural change before writing code
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please open a proposal before starting larger PRs so we can align on scope and terminology ([TERMINOLOGY.md](https://github.com/fabricasoftworks/parvis/blob/main/TERMINOLOGY.md)). Keep this short—if it doesn't fit on one screen, trim it down.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What parish or operator problem does this solve?
+      description: Describe the real-world parish workflow or pain point.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What should a parishioner, parish secretary, pastor, or operator be able to do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: approach
+    attributes:
+      label: Technical approach (optional)
+      description: If you plan to implement this yourself, briefly describe how you'd structure it.
+    validations:
+      required: false

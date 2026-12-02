@@ -1,0 +1,50 @@
+name: Bug Report
+description: Report broken behavior in Parvis CMS (Site, Admin, Console, or Core)
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep this concise and specific. Please read [CONTRIBUTING.md](https://github.com/fabricasoftworks/parvis/blob/main/CONTRIBUTING.md) and [AI_POLICY.md](https://github.com/fabricasoftworks/parvis/blob/main/AI_POLICY.md) before submitting.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Parish Site (apps/site)
+        - Parish Admin CMS (apps/admin)
+        - Hosting Console (apps/console)
+        - Core / Platform (packages/core or packages/platform)
+        - Deployment / Infrastructure (Alchemy / Cloudflare)
+        - Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened vs. what you expected
+      description: Be specific and brief. Include screenshots or error logs if relevant.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start with `pnpm dev:admin`
+        2. Navigate to ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node version, browser, or Cloudflare deployment target
+      placeholder: "macOS 15, Node 22, Chrome"
+    validations:
+      required: false

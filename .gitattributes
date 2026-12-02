@@ -1,0 +1,16 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff2 binary
+*.db binary
+*.sqlite binary
+*.bundle binary
+
+pnpm-lock.yaml linguist-generated=true
+**/routeTree.gen.ts linguist-generated=true

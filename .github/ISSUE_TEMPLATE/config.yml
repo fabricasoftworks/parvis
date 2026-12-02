@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Parish Q&A, Ideas & Support
+    url: https://github.com/fabricasoftworks/parvis/discussions
+    about: Ask setup questions, discuss parish workflows, or share ideas before opening an issue.
+  - name: Report a Security Vulnerability
+    url: https://github.com/fabricasoftworks/parvis/security/advisories/new
+    about: Privately report security issues instead of opening a public issue.
