@@ -124,7 +124,14 @@ export default defineConfig({
   // `vp run ci`: unified static check + infra typecheck + test pipeline (also run by .vite-hooks/pre-push)
   run: {
     tasks: {
+      "astro:sync": {
+        command: [
+          "node apps/site/node_modules/astro/bin/astro.mjs sync --root apps/site",
+          "node apps/docs/node_modules/astro/bin/astro.mjs sync --root apps/docs",
+        ],
+      },
       ci: {
+        dependsOn: ["astro:sync"],
         command: [
           "effect-tsgo vp check --deny-warnings",
           "effect-tsgo tsc --noEmit",
