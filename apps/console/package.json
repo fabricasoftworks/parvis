@@ -15,19 +15,19 @@
     "@parvis/platform": "workspace:*",
     "@parvis/ui": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-router": "^1.170.46",
-    "@tanstack/react-start": "^1.170.0",
-    "effect": "^4.1.7",
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "effect": "^4.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261129.1",
+    "@cloudflare/workers-types": "^5.20261211.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.2"
   }
 }
