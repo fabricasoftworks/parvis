@@ -14,13 +14,13 @@
     "@parvis/core": "workspace:*",
     "@parvis/ui": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.13",
-    "effect": "^4.1.7",
+    "astro": "^7.5.2",
+    "effect": "^4.2.1",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.6",
-    "@cloudflare/workers-types": "^5.20261129.1",
-    "typescript": "^7.0.2"
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2"
   }
 }
